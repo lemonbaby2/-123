@@ -1,0 +1,103 @@
+<!--
+  diffcar.xml —— 第 3 课模型：双轮差速小车（MuJoCo 版）
+  ===============================================================
+  这是本课的重点模型，因为第 4 课要在 Gazebo 里搭「同一台车」，
+  两边用同一个差速运动学公式驱动，你才能看出两个引擎的差异。
+
+  差速运动学的三条式子（背下来）：
+      v     = (v_r + v_l) / 2                 # 线速度 = 两轮线速度平均
+      omega = (v_r - v_l) / L                 # 角速度 = 轮速差 / 轮距
+      v_l   = v - omega * L/2 ;  v_r = v + omega * L/2   # 反解：给定期望 v、omega 求两轮
+
+  本模型的关键设计：
+    · 车体 body 挂 freejoint → 6 个自由度，能被物理推着跑（这是「真物理」，不是脚本平移）
+    · 两个驱动轮各自 hinge 关节 + velocity 执行器 → 你给的是「轮子转速」，不是位置
+    · 前后各一个 caster（小球）→ 支撑车身，同时摩擦要调低，否则车会被拖着打转
+    · 摩擦系数写在 geom 的 friction="1.2 0.05 0.0001"（滑动/扭转/滚动）
+-->
+<mujoco model="diffcar">
+
+  <compiler angle="degree" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <visual>
+    <global offwidth="960" offheight="720" azimuth="150" elevation="-24"/>
+    <quality shadowsize="2048"/>
+    <!-- 顶灯调亮一点：默认 headlight 偏暗，离屏渲染出来地板像黑的一样，
+         课堂投影仪上根本看不清车在哪。 -->
+    <headlight ambient="0.30 0.30 0.33" diffuse="0.42 0.42 0.42" specular="0.10 0.10 0.10"/>
+    <map znear="0.01" zfar="50"/>
+  </visual>
+
+  <!-- 地板贴图：checker 是 MuJoCo 内置的棋盘格，不用外部图片文件。
+       texrepeat 决定格子密度（8x8 铺满 8 米地面 → 每格 1 米），
+       有格子以后「车跑了多远」一眼就能数出来，比纯色地面强太多。 -->
+  <asset>
+    <texture name="grid" type="2d" builtin="checker"
+             rgb1="0.62 0.66 0.71" rgb2="0.50 0.54 0.59"
+             width="256" height="256"/>
+    <material name="grid" texture="grid" texrepeat="8 8" reflectance="0.02"/>
+  </asset>
+
+  <worldbody>
+    <light pos="-2 -3 4" dir="0.4 0.6 -1" directional="true" castshadow="true"/>
+    <light pos="3 2 3" dir="-0.5 -0.4 -1" directional="false" diffuse="0.35 0.35 0.4"/>
+
+    <!-- 场地：8m x 8m，浅灰棋盘地面（每格 1 m） -->
+    <geom name="floor" type="plane" size="4 4 0.1" material="grid" friction="1.0 0.02 0.001"/>
+
+    <!-- 三个障碍物：让「绕障」这件事有东西可绕 -->
+    <geom name="obs1" type="box" pos=" 1.2  0.9 0.25" size="0.25 0.25 0.25" rgba="0.85 0.32 0.30 1"/>
+    <geom name="obs2" type="cylinder" pos="-1.1  1.3 0.3" size="0.22 0.3" rgba="0.95 0.72 0.22 1"/>
+    <geom name="obs3" type="box" pos=" 0.2 -1.4 0.2" size="0.4 0.15 0.2" rgba="0.35 0.72 0.55 1"/>
+
+    <!-- ================= 车体 ================= -->
+    <body name="car" pos="0 0 0.017">
+      <!-- freejoint：名字必须给，脚本里要用它读/写位姿 -->
+      <freejoint name="car_free"/>
+
+      <!-- 底盘 -->
+      <geom name="chassis" type="box" pos="0 0 0.055" size="0.13 0.09 0.03" rgba="0.26 0.55 0.92 1" mass="0.8"/>
+
+      <!-- 前后 caster：小球，摩擦调很低，只负责支撑 -->
+      <geom name="caster_f" type="sphere" pos=" 0.10 0 0.018" size="0.018" rgba="0.15 0.15 0.18 1" friction="0.02 0.001 0.0001" mass="0.02"/>
+      <geom name="caster_b" type="sphere" pos="-0.10 0 0.018" size="0.018" rgba="0.15 0.15 0.18 1" friction="0.02 0.001 0.0001" mass="0.02"/>
+
+      <!-- 左轮：绕 y 轴转，轮距 L = 0.20 m（两轮 y 距离 0.1 - (-0.1)） -->
+      <body name="wheel_l" pos="0  0.10 0.018">
+        <joint name="wheel_l_j" type="hinge" axis="0 1 0" damping="0.01" armature="0.005"/>
+        <geom name="wheel_l_g" type="cylinder" euler="90 0 0" size="0.035 0.014" rgba="0.10 0.10 0.12 1"
+              friction="1.6 0.01 0.0001" mass="0.12"/>
+      </body>
+
+      <!-- 右轮 -->
+      <body name="wheel_r" pos="0 -0.10 0.018">
+        <joint name="wheel_r_j" type="hinge" axis="0 1 0" damping="0.01" armature="0.005"/>
+        <geom name="wheel_r_g" type="cylinder" euler="90 0 0" size="0.035 0.014" rgba="0.10 0.10 0.12 1"
+              friction="1.6 0.01 0.0001" mass="0.12"/>
+      </body>
+
+      <!-- 车头指示条：红色，方便看出车朝向（做可视化时非常有用） -->
+      <geom name="nose" type="box" pos="0.125 0 0.055" size="0.012 0.06 0.012" rgba="0.95 0.28 0.25 1"
+            contype="0" conaffinity="0" mass="0.001"/>
+    </body>
+  </worldbody>
+
+  <!-- velocity 执行器：ctrl 直接就是「轮子角速度 rad/s」。
+       kv 是速度伺服的增益，别调太大：kv=8 时力矩会到 100+ N·m，
+       配小惯量轮子会直接让求解器炸掉（现象：QACC 出现 NaN、仿真时间卡住不动）。
+       kv=1 + armature=0.005 是实测稳定的一组。
+       这比 motor（给力矩）好教 —— 学生写 3.0 就是「轮子每秒转 3 弧度」。 -->
+  <actuator>
+    <velocity name="drive_l" joint="wheel_l_j" kv="1" ctrlrange="-30 30"/>
+    <velocity name="drive_r" joint="wheel_r_j" kv="1" ctrlrange="-30 30"/>
+  </actuator>
+
+  <sensor>
+    <framepos name="car_pos" objtype="body" objname="car"/>
+    <framequat name="car_quat" objtype="body" objname="car"/>
+    <jointvel name="wheel_l_v" joint="wheel_l_j"/>
+    <jointvel name="wheel_r_v" joint="wheel_r_j"/>
+  </sensor>
+
+</mujoco>

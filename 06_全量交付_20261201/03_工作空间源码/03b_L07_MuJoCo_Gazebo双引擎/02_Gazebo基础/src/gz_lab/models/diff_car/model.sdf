@@ -1,0 +1,218 @@
+<?xml version="1.0"?>
+<!--
+  diff_car/model.sdf —— Gazebo 版双轮差速小车（第 5 课）
+  ============================================================
+  和 MuJoCo 的 diffcar.xml 是同一台车、同一组尺寸：
+      轮半径 0.035 m、轮距 0.20 m、车身 0.26×0.18×0.06
+  这样第 7 课双引擎对照时，「同样的指令」应该跑出「同样的圆」，可以直接比。
+
+  SDF 的三层结构（比 MJCF 啰嗦，但更容易拆开复用）：
+      <model>  一个模型
+        ├── <link>   刚体（相当于 MJCF 的 body + geom 合体）
+        │     ├── <inertial>  质量与转动惯量（不写会自动算，但算得粗）
+        │     ├── <collision> 碰撞体（只影响物理，看不见）
+        │     └── <visual>    渲染体（只影响画面，不碰）
+        └── <joint>  关节（父子 link 之间怎么连）
+      <plugin>  插件（差速驱动就在这里，不是写在 link 里）
+
+  最容易被忽略的两点：
+    1) collision 和 visual 可以不一样 —— 建模仿真时常用「简单碰撞体 + 精细渲染体」提速。
+    2) 关节必须写 parent/child，写反了车会「自己散架」或原地打转。
+-->
+<sdf version="1.9">
+  <model name="diff_car">
+
+    <!-- 初始位姿：z 抬高一点，让轮子刚好落在 z=0 地面上（轮半径 0.035） -->
+    <pose>0 0 0.05 0 0 0</pose>
+    <static>false</static>
+    <self_collide>false</self_collide>
+
+    <!-- ================== 车身 ================== -->
+    <link name="base_link">
+      <inertial>
+        <mass>0.8</mass>
+        <!-- 盒子惯量公式：Ixx=m(h²+d²)/12, Iyy=m(w²+d²)/12, Izz=m(w²+h²)/12 -->
+        <inertia>
+          <ixx>0.00267</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.00475</iyy><iyz>0</iyz>
+          <izz>0.00667</izz>
+        </inertia>
+      </inertial>
+
+      <collision name="chassis_collision">
+        <pose>0 0 0.055 0 0 0</pose>
+        <geometry><box><size>0.26 0.18 0.06</size></box></geometry>
+      </collision>
+
+      <visual name="chassis_visual">
+        <pose>0 0 0.055 0 0 0</pose>
+        <geometry><box><size>0.26 0.18 0.06</size></box></geometry>
+        <material>
+          <ambient>0.26 0.55 0.92 1</ambient>
+          <diffuse>0.26 0.55 0.92 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- 车头红色指示条：一眼看出朝向 -->
+      <visual name="nose_visual">
+        <pose>0.125 0 0.055 0 0 0</pose>
+        <geometry><box><size>0.024 0.12 0.024</size></box></geometry>
+        <material>
+          <ambient>0.95 0.28 0.25 1</ambient>
+          <diffuse>0.95 0.28 0.25 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- ============ 车载相机（第 7 课用）============ -->
+      <!-- 传感器写在 link 里，跟着 link 一起动 —— 这就是「车看见的世界」。
+           三个必写项：
+             always_on=1    不加就只在有人订阅时才渲染，离线截图会一直空
+             topic          Gazebo 侧话题名。这里故意写成 /camera/image，
+                            **和 ROS 侧同名** —— bridge 用 "话题@ROS类型[gz类型" 这种
+                            一行写法时，两边必须同名，否则 gz 侧会被 bridge 建成
+                            /camera/image 而传感器还在 /camera，结果是「有发布者、收不到数据」。
+             update_rate    15 Hz 够录视频，给太高会拖慢物理步进 -->
+      <sensor name="front_cam" type="camera">
+        <!-- ★ 一定要写 pose！不写就是 link 原点（z=0，在车身内部），
+             拍出来是一块深蓝色的「车壳内壁」+ 一片地面，学生以为相机坏了。
+             这里放在车头前保险杠、离地 0.10 m、镜头往下压 0.16 rad（≈9°）：
+             既不抬头看天，也不至于把画面全填成地板。 -->
+        <pose>0.12 0 0.10 0 0.16 0</pose>
+        <always_on>1</always_on>
+        <visualize>false</visualize>
+        <topic>/camera/image</topic>
+        <update_rate>15</update_rate>
+        <camera>
+          <horizontal_fov>1.2</horizontal_fov>
+          <image><width>640</width><height>480</height></image>
+          <clip><near>0.05</near><far>50</far></clip>
+          <!-- 噪声全关：教学先用干净画面，讲完再开噪声模拟真实相机 -->
+          <noise><type>none</type></noise>
+        </camera>
+      </sensor>
+    </link>
+
+    <!-- ================== 左轮 ================== -->
+    <!-- 轮子用 cylinder，绕 y 轴转，所以在 visual/collision 里先绕 x 转 90° 把圆柱「立」起来 -->
+    <link name="wheel_l">
+      <!-- 注意：link 的 pose 不能带旋转！关节轴是在「子 link 坐标系」里写的，
+           一旦把 link 转了 90°，y 轴也跟着转，差速插件就会算错。
+           正确做法：link 不转，只把 <collision>/<visual> 里的圆柱转 90°。 -->
+      <pose>0 0.10 0.035 0 0 0</pose>
+      <inertial>
+        <mass>0.12</mass>
+        <inertia>
+          <ixx>0.000093</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.000073</iyy><iyz>0</iyz>
+          <izz>0.000093</izz>
+        </inertia>
+      </inertial>
+      <collision name="c">
+        <pose>0 0 0 1.5708 0 0</pose>
+        <geometry><cylinder><radius>0.035</radius><length>0.028</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+      </collision>
+      <visual name="v">
+        <pose>0 0 0 1.5708 0 0</pose>
+        <geometry><cylinder><radius>0.035</radius><length>0.028</length></cylinder></geometry>
+        <material><ambient>0.10 0.10 0.12 1</ambient><diffuse>0.10 0.10 0.12 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ================== 右轮 ================== -->
+    <link name="wheel_r">
+      <pose>0 -0.10 0.035 0 0 0</pose>
+      <inertial>
+        <mass>0.12</mass>
+        <inertia>
+          <ixx>0.000093</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.000073</iyy><iyz>0</iyz>
+          <izz>0.000093</izz>
+        </inertia>
+      </inertial>
+      <collision name="c">
+        <pose>0 0 0 1.5708 0 0</pose>
+        <geometry><cylinder><radius>0.035</radius><length>0.028</length></cylinder></geometry>
+        <surface><friction><ode><mu>1.2</mu><mu2>1.2</mu2></ode></friction></surface>
+      </collision>
+      <visual name="v">
+        <pose>0 0 0 1.5708 0 0</pose>
+        <geometry><cylinder><radius>0.035</radius><length>0.028</length></cylinder></geometry>
+        <material><ambient>0.10 0.10 0.12 1</ambient><diffuse>0.10 0.10 0.12 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ================== 前万向轮（支撑） ================== -->
+    <link name="caster">
+      <pose>0.10 0 0.018 0 0 0</pose>
+      <inertial>
+        <mass>0.03</mass>
+        <inertia><ixx>1e-6</ixx><ixy>0</ixy><ixz>0</ixz><iyy>1e-6</iyy><iyz>0</iyz><izz>1e-6</izz></inertia>
+      </inertial>
+      <collision name="c">
+        <geometry><sphere><radius>0.018</radius></sphere></geometry>
+        <!-- 万向轮摩擦必须小，否则车会「被钉住」原地打转 -->
+        <surface><friction><ode><mu>0.02</mu><mu2>0.02</mu2></ode></friction></surface>
+      </collision>
+      <visual name="v">
+        <geometry><sphere><radius>0.018</radius></sphere></geometry>
+        <material><ambient>0.15 0.15 0.18 1</ambient><diffuse>0.15 0.15 0.18 1</diffuse></material>
+      </visual>
+    </link>
+
+    <!-- ================== 关节 ================== -->
+    <!-- continuous = 连续转动（无限位）。注意 <axis> 一定要写，否则默认是 z 轴，
+         轮子会「平着转」—— 这是新手第一个大坑。 -->
+    <joint name="wheel_l_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>wheel_l</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <!-- ★ 必须写 limit！用 type="continuous" 在 Harmonic(DART) 上会报
+             "joint has 0 DOF" —— 关节被当成固定件，差速插件发速度指令全被丢弃，
+             现象是「车完全不动，但没有任何显式报错」。
+             写法：revolute + 一个足够大的 ±limit，效果等于 continuous。 -->
+        <limit><lower>-1000000</lower><upper>1000000</upper><effort>20</effort><velocity>50</velocity></limit>
+      </axis>
+    </joint>
+
+    <joint name="wheel_r_joint" type="revolute">
+      <parent>base_link</parent>
+      <child>wheel_r</child>
+      <axis>
+        <xyz>0 1 0</xyz>
+        <!-- ★ 必须写 limit！用 type="continuous" 在 Harmonic(DART) 上会报
+             "joint has 0 DOF" —— 关节被当成固定件，差速插件发速度指令全被丢弃，
+             现象是「车完全不动，但没有任何显式报错」。
+             写法：revolute + 一个足够大的 ±limit，效果等于 continuous。 -->
+        <limit><lower>-1000000</lower><upper>1000000</upper><effort>20</effort><velocity>50</velocity></limit>
+      </axis>
+    </joint>
+
+    <!-- 万向轮不写 joint → 默认固定在车身上，靠「摩擦极低」来近似自由滚动。
+         用 ball 关节也行，但 JointStatePublisher 只支持单轴关节，会一直刷告警。 -->
+
+    <!-- ================== 插件：差速驱动 ================== -->
+    <!-- 这是整个第 5 课的核心：一行 XML 换一个完整的差速控制器 + 里程计。
+         <topic> 是它订阅的指令话题名；<odom_topic> 是它发布里程计的话题名。
+         这两个名字后面要在 bridge.yaml 里一一对上，错了就是「发了没反应」。 -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_l_joint</left_joint>
+      <right_joint>wheel_r_joint</right_joint>
+      <wheel_separation>0.20</wheel_separation>
+      <wheel_radius>0.035</wheel_radius>
+      <max_linear_acceleration>2.0</max_linear_acceleration>
+      <topic>cmd_vel</topic>
+      <odom_topic>odom</odom_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+
+    <!-- 关节状态发布：给 robot_state_publisher / RViz 用 -->
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+    </plugin>
+
+  </model>
+</sdf>

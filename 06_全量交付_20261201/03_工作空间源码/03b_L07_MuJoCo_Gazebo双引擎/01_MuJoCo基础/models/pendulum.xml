@@ -1,0 +1,77 @@
+<!--
+  pendulum.xml —— 第 1 课模型：单摆
+  ===============================================================
+  这是最小可运行的 MJCF（MuJoCo 的 XML 模型格式）例子。
+  读懂这个文件，就等于读懂了 MuJoCo 建模的三层骨架：
+
+    <worldbody>  世界坐标系。所有东西都挂在它下面
+      └── <body>  刚体。可以有位置 pos、朝向 quat，可以嵌套子 body 形成运动链
+            ├── <joint>  关节。决定这个刚体能怎么动（hinge 转动 / slide 平动 / free 六自由度）
+            └── <geom>   几何体。同时承担「碰撞」和「渲染」两个职责
+
+  三句话记住：
+    1) body 决定「在哪」，joint 决定「怎么动」，geom 决定「长什么样、碰不碰」。
+    2) 单位统一是米、千克、秒、弧度（本文件里写 angle="degree" 只是为了让 range 好写）。
+    3) 没有 actuator（见文件末尾），模型就只能被重力摆布，不能被你控制。
+-->
+<mujoco model="pendulum">
+
+  <!-- compiler：建模期的一次性设置。angle="degree" 表示下面写的角度用「度」而不是弧度 -->
+  <compiler angle="degree" inertiafromgeom="true"/>
+
+  <!-- option：仿真器运行期参数。
+       timestep=0.002 就是每步推进 2 毫秒（500 Hz）。
+       步长越小越准越慢；调大到 0.01 常见的现象是「抖」或「穿模」。 -->
+  <option timestep="0.002" gravity="0 0 -9.81"/>
+
+  <!-- visual：离屏渲染（无窗口出图）的默认分辨率，写死在这里省得每次传参 -->
+  <visual>
+    <global offwidth="960" offheight="720" azimuth="140" elevation="-20"/>
+    <quality shadowsize="2048"/>
+    <!-- headlight：跟随相机的默认灯。默认很暗，离屏出图地板会发黑，
+         课堂投影看不清，所以把 ambient/diffuse 提上来。 -->
+    <headlight ambient="0.30 0.30 0.33" diffuse="0.42 0.42 0.42" specular="0.10 0.10 0.10"/>
+  </visual>
+
+  <worldbody>
+    <!-- light：光源。没有灯渲染出来就是全黑，这是新手最常踩的坑 -->
+    <light pos="0 0 3" dir="0 0 -1" directional="true" castshadow="true"/>
+
+    <!-- 地面。plane 是无限大平面，后面三个数字是半尺寸（只影响渲染/接触范围） -->
+    <geom name="floor" type="plane" size="3 3 0.1" rgba="0.80 0.82 0.85 1"/>
+
+    <!-- 摆杆：挂在世界坐标 (0,0,1.2) 这个点上 -->
+    <body name="pole" pos="0 0 1.2">
+      <!-- hinge：只有一个转动自由度，轴取 y 轴 → 在 xz 平面里摆 -->
+      <joint name="hinge" type="hinge" axis="0 1 0" range="-160 160" damping="0.02"/>
+
+      <!-- capsule：胶囊体，fromto 给出两端点（相对本 body 的坐标），size 是半径 -->
+      <geom name="rod" type="capsule" fromto="0 0 0 0 0 -0.8" size="0.035" rgba="0.95 0.55 0.15 1"/>
+
+      <!-- 摆锤：小球，挂杆末端 -->
+      <geom name="bob" type="sphere" pos="0 0 -0.8" size="0.09" rgba="0.28 0.65 1.0 1"/>
+    </body>
+  </worldbody>
+
+  <!-- actuator：执行器。没有它，ctrl 数组是空的，你就没法「推」这个摆。
+       motor 直接给关节施加力矩，ctrlrange 限制力矩范围（N·m）。 -->
+  <actuator>
+    <motor name="hinge_motor" joint="hinge" ctrlrange="-3 3" ctrllimited="true"/>
+  </actuator>
+
+  <!-- sensor：把内部量暴露成「可读的传感器数据」。
+       本课先只关心关节角度，后面做控制时再读它。 -->
+  <sensor>
+    <jointpos joint="hinge"/>
+    <jointvel joint="hinge"/>
+  </sensor>
+
+  <!-- keyframe：预设一个「初始状态」。
+       为什么需要它？因为摆杆垂直向下正好是平衡点（重力沿杆，没有力矩），
+       从那里起跑，角度会一直是 0，看起来像「仿真坏了」。
+       这里设成 1.0 rad（约 57°），一松手它就会荡下来 —— 才看得出物理在跑。 -->
+  <keyframe>
+    <key name="release" qpos="1.0"/>
+  </keyframe>
+
+</mujoco>

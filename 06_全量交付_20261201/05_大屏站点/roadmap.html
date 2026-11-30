@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>下一步学什么 · MuJoCo / ROS2 / SLAM / Nav2 之后的学习路线</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2b3440;
+  --tx:#e6edf3; --tx2:#9aa7b4; --ac:#3fb950; --ac2:#58a6ff; --warn:#d29922; --err:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;line-height:1.65}
+a{color:var(--ac2);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1500px;margin:0 auto;padding:0 22px 70px}
+header{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.94);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 0}
+.hd{max-width:1500px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:20px;font-weight:700;letter-spacing:.5px}
+.logo b{color:var(--ac)}
+.hd nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.hd nav a{padding:6px 13px;border-radius:7px;background:var(--panel);border:1px solid var(--line);
+  font-size:13.5px;color:var(--tx2);transition:.15s}
+.hd nav a:hover{border-color:var(--ac2);color:var(--ac2);text-decoration:none}
+.hd nav a.on{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:600}
+.hero{padding:34px 0 22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.hero h1{font-size:30px;margin-bottom:9px;letter-spacing:-.3px}
+.hero p{color:var(--tx2);max-width:1000px;font-size:15px}
+.tags{margin-top:15px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line);
+  background:var(--panel);color:var(--tx2)}
+.tag.ok{color:var(--ac);border-color:#1d572a}
+.tag.n2{color:var(--ac2);border-color:#1f4b7a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:22px 0 30px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 17px}
+.st b{display:block;font-size:26px;color:var(--ac);line-height:1.25}
+.st span{font-size:12.5px;color:var(--tx2)}
+section{margin-bottom:44px;scroll-margin-top:80px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.sh h2{font-size:21px}
+.sh .num{font-size:12px;color:var(--ac2);border:1px solid #1f4b7a;padding:2px 9px;border-radius:5px;font-weight:600}
+.sh p{color:var(--tx2);font-size:14px;margin-bottom:16px;max-width:1000px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(430px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:17px 18px;
+  transition:.18s;display:flex;flex-direction:column}
+.card:hover{border-color:var(--ac2);transform:translateY(-2px)}
+.card.p0{border-left:3px solid var(--ac)}
+.card.p1{border-left:3px solid var(--ac2)}
+.card.p2{border-left:3px solid var(--warn)}
+.card h3{font-size:16px;margin-bottom:4px}
+.card .pj{font-size:12px;color:var(--ac);font-weight:700;margin-bottom:10px}
+.card .pj.b{color:var(--ac2)}
+.card .pj.c{color:var(--warn)}
+.card p{font-size:13.5px;color:var(--tx2);margin-bottom:9px}
+.card ul{font-size:13px;color:var(--tx2);padding-left:18px;margin:4px 0 12px}
+.card li{margin-bottom:4px}
+.card .ok{font-size:12.5px;color:var(--ac);border-top:1px solid var(--line);padding-top:9px;margin-top:auto}
+.note{background:var(--panel2);border-left:3px solid var(--warn);padding:12px 16px;border-radius:0 8px 8px 0;
+  font-size:13.5px;color:var(--tx2);margin:14px 0}
+.note b{color:var(--tx)}
+.note.ok{border-left-color:var(--ac)}
+.note.err{border-left-color:var(--err)}
+code{background:#0b0f14;border:1px solid var(--line);padding:1px 6px;border-radius:4px;
+  font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:#79c0ff}
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:9px;padding:14px 16px;
+  overflow:auto;font-size:12.5px;color:#c9d1d9;margin:12px 0;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left}
+th{background:var(--panel2);color:var(--tx);font-weight:600}
+td{color:var(--tx2)}
+td b{color:var(--tx)}
+.up{color:var(--ac)}
+.slow{color:var(--warn)}
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:13px}
+.d1{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;
+  display:flex;align-items:center;gap:13px;transition:.15s}
+.d1:hover{border-color:var(--ac);background:var(--panel2);text-decoration:none}
+.d1 .ic{font-size:26px;flex-shrink:0}
+.d1 .tx{flex:1;min-width:0}
+.d1 .tx b{display:block;font-size:14px;margin-bottom:2px;color:var(--tx)}
+.d1 .tx span{font-size:12px;color:var(--tx2)}
+.btn{display:inline-block;padding:8px 17px;border-radius:7px;background:var(--ac);color:#06121f;
+  font-weight:700;font-size:13.5px;white-space:nowrap}
+.btn.b{background:var(--ac2);color:#06121f}
+.routed{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px}
+.r1{background:var(--panel);border:1px solid var(--line);border-radius:9px;padding:14px 16px}
+.r1 b{display:block;font-size:14px;margin-bottom:5px}
+.r1 span{font-size:12.5px;color:var(--tx2)}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--tx2);font-size:12.5px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hd">
+    <div class="logo">ROS2 <b>第 7–8 章</b> · 下一步</div>
+    <nav>
+      <a href="index.html">成果大屏</a>
+      <a href="roadmap.html" class="on">学习路线</a>
+      <a href="astar_demo.html">A* 演示</a>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>学完 MuJoCo + ROS 2 + SLAM + Nav2，接下来学什么？</h1>
+    <p>你已经闭环了「移动机器人自主移动」的最小链路。下一个瓶颈不是再学一个仿真器，而是三件事：状态估计的深度、三维语义表示、让策略自己学。</p>
+    <div class="tags">
+      <span class="tag ok">6 阶段路线</span>
+      <span class="tag n2">11 个资源 API 已核实</span>
+      <span class="tag">2026-11-25 版</span>
+      <span class="tag">90 天排期</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b>P0</b><span>状态估计 · 先补这一层</span></div>
+    <div class="st"><b>P0</b><span>3DGS 语义建图 · 论文主线</span></div>
+    <div class="st"><b>11</b><span>上游仓库实测快照</span></div>
+    <div class="st"><b>90 天</b><span>可执行排期</span></div>
+    <div class="st"><b>4 GB</b><span>本机显存硬上限</span></div>
+  </div>
+
+  <div class="note ok"><b>结论先行：</b>如果只选一件事先做，选 <b>状态估计</b>。SLAM 的放射状拖影、AMCL 抖动、里程计漂移，根因都在这一层；它同时是 3DGS 位姿和 VLA 策略观测的地基。先修时间同步，再谈滤波和调参。</div>
+
+  <section>
+    <div class="sh"><span class="num">01</span><h2>六阶段路线</h2><p>P0 是先做，P1 是接着做，P2 是持续做。每张卡片给出必学点、动手实验和量化验收。</p></div>
+    <div class="grid g2">
+
+      <div class="card p0">
+        <h3>Stage 1 · 状态估计与多传感器融合</h3>
+        <div class="pj">P0 · 2–4 周</div>
+        <p>EKF / UKF / ESKF / 因子图，把各说各话的传感器变成一个统计估计器。</p>
+        <ul>
+          <li>复现 <code>/scan</code> 与 <code>/odom</code> 时间戳错配（实测曾导致 7.2° 转角误差）</li>
+          <li>纯 Python EKF 融合：静止 60 s 漂移 &lt; 0.05 m，360° 航向误差 &lt; 2°</li>
+          <li>gtsam ISAM2 + 回环因子，用 <code>slam_params_noloop.yaml</code> 做对照</li>
+        </ul>
+        <div class="ok">✓ 验收：ATE/RPE 数字 + 能复现时间错配 bug</div>
+      </div>
+
+      <div class="card p0">
+        <h3>Stage 2 · 3D 重建与语义建图</h3>
+        <div class="pj">P0 · 4–6 周 · 论文主线</div>
+        <p>从 2D 栅格走到带语义的三维地图，直连学位论文与 <code>projects/05_ros2_3dgs</code>。</p>
+        <ul>
+          <li>COLMAP 位姿 → 3DGS 训练 → 可交互场景 + PSNR 报告</li>
+          <li>VLM（CLIP / GroundingDINO / SAM）做开放词汇语义标注</li>
+          <li>3D→2D 投影成 costmap 接回 Nav2，做导航成功率对照</li>
+        </ul>
+        <div class="ok">✓ 验收：PSNR / mIoU / 导航成功率三项对照表</div>
+      </div>
+
+      <div class="card p1">
+        <h3>Stage 3 · ros2_control + MoveIt2</h3>
+        <div class="pj b">P1 · 3–4 周</div>
+        <p>从「能走」补到「能抓」，补齐移动操作这条线。</p>
+        <ul>
+          <li>URDF 加 6 轴臂，<code>joint_trajectory_controller</code> 闭环</li>
+          <li>MoveIt2 + OMPL RRTConnect，100 次随机目标规划成功率 ≥ 95%</li>
+          <li>讲清 ros2_control 状态反馈 vs 直接发 cmd_vel 的本质区别</li>
+        </ul>
+        <div class="ok">✓ 验收：底盘到位 → 抓取 → 放回 的完整演示</div>
+      </div>
+
+      <div class="card p1">
+        <h3>Stage 4 · Isaac Lab + VLA / 模仿学习</h3>
+        <div class="pj b">P1 · 6–8 周</div>
+        <p>从手写控制器到让策略自己学。DGX 已跑通 Isaac Lab，139 个环境可直接用。</p>
+        <ul>
+          <li>Isaac Lab 3.0 无 <code>--headless</code>、任务名无 <code>-v0</code></li>
+          <li>Go2 Flat PPO，记录吞吐（实测 0.19 s/iter @64 env）</li>
+          <li>LeRobot 采集 → ACT 微调 → 奖励权重消融对照</li>
+        </ul>
+        <div class="ok">✓ 验收：训练曲线 + 「奖励错误→行为退化」证据</div>
+      </div>
+
+      <div class="card p1">
+        <h3>Stage 5 · 边缘部署与系统工程</h3>
+        <div class="pj b">P1 · 3–4 周</div>
+        <p>从「仿真能跑」到「产线能跑、能查、能交接」。</p>
+        <ul>
+          <li>INT8 量化误差界、校准集选择、mAP50 掉点与加速比</li>
+          <li>RK3588 / Hailo-8 部署，P50/P99 延迟与功耗</li>
+          <li>colcon 测试 + GitHub Actions CI，每次提交有回显</li>
+        </ul>
+        <div class="ok">✓ 验收：CI 全绿 + 量化掉点有数字和阈值</div>
+      </div>
+
+      <div class="card p2">
+        <h3>Stage 6 · 多机器人与科研输出</h3>
+        <div class="pj c">P2 · 持续</div>
+        <p>从「会做」到「能讲、能写、能带学生」。</p>
+        <ul>
+          <li>分布式 SLAM / 地图融合、任务分配</li>
+          <li>论文：Stage 1–2 的消融实验整理成方法与结果</li>
+          <li>教学转化：每个实验拆成 90 分钟课堂包补进 20 周教案</li>
+        </ul>
+        <div class="ok">✓ 验收：投稿稿 + 2 个课堂包</div>
+      </div>
+
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="num">02</span><h2>90 天排期</h2><p>两条主线并行：1–10 周打状态估计与三维语义地基，11–18 周补操作与学习，19–20 周收口成证据。</p></div>
+    <table>
+      <tr><th>周</th><th>主线任务</th><th>交付物</th></tr>
+      <tr><td>1–2</td><td>状态估计理论 + EKF 复现</td><td>融合曲线 + 时间错配复现报告</td></tr>
+      <tr><td>3–4</td><td>GTSAM / ISAM2 + 回环对照</td><td>ATE/RPE 表 + 因子图代码</td></tr>
+      <tr><td>5–6</td><td>3DGS 原理 + 官方实现跑通</td><td>可交互场景 + PSNR 报告</td></tr>
+      <tr><td>7–8</td><td>语义标注 + VLM 开放词汇</td><td>语义 PLY + 查询演示</td></tr>
+      <tr><td>9–10</td><td>3D→2D 投影接 Nav2</td><td>语义导航成功率对照</td></tr>
+      <tr><td>11–12</td><td>ros2_control + MoveIt2</td><td>抓取演示 + 规划成功率</td></tr>
+      <tr><td>13–14</td><td>Isaac Lab RL 基础</td><td>训练曲线 + 奖励消融</td></tr>
+      <tr><td>15–16</td><td>LeRobot / ACT 模仿学习</td><td>采集-训练-评估闭环</td></tr>
+      <tr><td>17–18</td><td>量化 + 边缘部署</td><td>INT8 误差界 + 帧率功耗表</td></tr>
+      <tr><td>19–20</td><td>论文 / 教案 / 简历证据整理</td><td>投稿稿 + 2 个课堂包</td></tr>
+    </table>
+  </section>
+
+  <section>
+    <div class="sh"><span class="num">03</span><h2>算力路由</h2><p>本机是控制平面，DGX 是算力平面。4 GB 显存是硬瓶颈，不要在重复测试上浪费时间。</p></div>
+    <div class="routed">
+      <div class="r1"><b>本机 · 直接跑</b><span>编译、单测、纯 Python 算法、文档、A* 演示</span></div>
+      <div class="r1"><b>DGX spark-a8d2 · 必须投过去</b><span>3DGS 训练、Isaac Lab、VLA 微调、视频转码、&gt;30 s 或 &gt;2 GB 的命令</span></div>
+      <div class="r1"><b>RK3588 / Hailo 工控机</b><span>产线推理，靠近相机、低延迟</span></div>
+    </div>
+    <div class="note err"><b>红线：</b>DGX 34 个生产容器只读；停训令仍有效，任何训练需老师明确解锁。清场按项目独有文件名精确匹配，禁止 <code>pkill -f 'gz sim'</code> 这类通用关键词。</div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="num">04</span><h2>上游资源实测（2026-11-25）</h2><p>全部经 GitHub REST API 核实 <code>stargazers_count</code> / <code>pushed_at</code> / <code>archived</code>。活跃度看最后提交，不看 star。</p></div>
+    <table>
+      <tr><th>仓库</th><th>Star</th><th>最后 push</th><th>用途</th></tr>
+      <tr><td><a href="https://github.com/huggingface/lerobot" target="_blank">huggingface/lerobot</a></td><td><b>29,082</b></td><td class="up">2026-11-25</td><td>模仿学习 / 数据采集</td></tr>
+      <tr><td><a href="https://github.com/graphdeco-inria/gaussian-splatting" target="_blank">graphdeco-inria/gaussian-splatting</a></td><td><b>24,544</b></td><td class="slow">2025-10-17</td><td>3DGS 原始实现</td></tr>
+      <tr><td><a href="https://github.com/Physical-Intelligence/openpi" target="_blank">Physical-Intelligence/openpi</a></td><td><b>14,762</b></td><td class="up">2026-08-24</td><td>pi0 VLA</td></tr>
+      <tr><td><a href="https://github.com/UZ-SLAMLab/ORB_SLAM3" target="_blank">UZ-SLAMLab/ORB_SLAM3</a></td><td><b>9,274</b></td><td class="slow">2024-07-24</td><td>视觉/VIO SLAM（GPL-3.0）</td></tr>
+      <tr><td><a href="https://github.com/isaac-sim/IsaacLab" target="_blank">isaac-sim/IsaacLab</a></td><td><b>8,720</b></td><td class="up">2026-11-25</td><td>RL 训练</td></tr>
+      <tr><td><a href="https://github.com/openvla/openvla" target="_blank">openvla/openvla</a></td><td><b>7,349</b></td><td class="slow">2025-03-23</td><td>OpenVLA</td></tr>
+      <tr><td><a href="https://github.com/ros-navigation/navigation2" target="_blank">ros-navigation/navigation2</a></td><td><b>5,113</b></td><td class="up">2026-11-25</td><td>Nav2 进阶调参</td></tr>
+      <tr><td><a href="https://github.com/borglab/gtsam" target="_blank">borglab/gtsam</a></td><td><b>3,807</b></td><td class="up">2026-11-25</td><td>因子图</td></tr>
+      <tr><td><a href="https://github.com/moveit/moveit2" target="_blank">moveit/moveit2</a></td><td><b>2,134</b></td><td class="up">2026-11-24</td><td>机械臂规划</td></tr>
+      <tr><td><a href="https://github.com/cartographer-project/cartographer_ros" target="_blank">cartographer-project/cartographer_ros</a></td><td><b>1,861</b></td><td class="slow">2024-03-10</td><td>建图参考（代码可读，非活跃主线）</td></tr>
+      <tr><td><a href="https://github.com/ros-controls/ros2_control" target="_blank">ros-controls/ros2_control</a></td><td><b>1,070</b></td><td class="up">2026-11-25</td><td>控制器框架</td></tr>
+    </table>
+    <div class="note">Star 数是 2026-11-25 快照，会随时间变化。<b>Cartographer / ORB-SLAM3 已长期无提交</b>：读代码可以，新项目选型要慎重。</div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="num">05</span><h2>八条铁律</h2><p>踩过的坑，别再踩。</p></div>
+    <div class="grid g3">
+      <div class="card"><p><b>1 · 时间先于算法</b><br>TF 用传感器采集时刻；时间戳错配先修，再谈滤波。</p></div>
+      <div class="card"><p><b>2 · 没有指标就没有进步</b><br>每条路线都要 ATE/RPE/mAP/成功率之一，不能只截图。</p></div>
+      <div class="card"><p><b>3 · 分清证据等级</b><br>仓库实测 / 历史报告值 / 推导值必须标注。</p></div>
+      <div class="card"><p><b>4 · 生产机只读</b><br>DGX 34 个容器不动；清场按独有文件名精确匹配。</p></div>
+      <div class="card"><p><b>5 · DDS 双隔离</b><br><code>ROS_DOMAIN_ID</code> + <code>GZ_PARTITION</code> 同时设。</p></div>
+      <div class="card"><p><b>6 · 别在本机跑训练</b><br>4 GB 显存 + 16 GB 内存的结论已经给过。</p></div>
+      <div class="card"><p><b>7 · 上游活跃度要看</b><br><code>pushed_at</code> 比 star 更能说明维护状态。</p></div>
+      <div class="card"><p><b>8 · 先核实再推荐</b><br>外部资源先查 API，再写进手册。</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="sh"><span class="num">06</span><h2>拿走完整手册</h2><p>GitHub 上的 Markdown 全文包含每阶段的命令、验收细节和真实性边界。</p></div>
+    <div class="dl">
+      <a class="d1" href="downloads/NEXT_STEPS_ROADMAP.md" target="_blank"><div class="ic">📘</div><div class="tx"><b>学习路线手册 · 完整 Markdown</b><span>下载到本地慢慢看</span></div><div class="btn b">打开</div></a>
+      <a class="d1" href="downloads/ROBOTICS_ROADMAP_20261127.xlsx" download><div class="ic">📊</div><div class="tx"><b>学习路线全量手册 · Excel</b><span>8 个工作表 / 31 条知识点 / 掌握状态可勾选、自动汇总</span></div><div class="btn b">下载</div></a>
+      <a class="d1" href="https://github.com/lemonbaby2/-123/blob/main/projects/10_ros2_course_lab/docs/NEXT_STEPS_ROADMAP.md" target="_blank"><div class="ic">🐙</div><div class="tx"><b>GitHub 原文</b><span>lemonbaby2/-123 · docs/NEXT_STEPS_ROADMAP.md</span></div><div class="btn">查看</div></a>
+      <a class="d1" href="index.html"><div class="ic">🖥️</div><div class="tx"><b>回到成果大屏</b><span>37 张图 + 2 段视频 + 工作空间包</span></div><div class="btn b">返回</div></a>
+      <a class="d1" href="astar_demo.html"><div class="ic">🧭</div><div class="tx"><b>A* 交互演示</b><span>启发式权重 / 4-8 邻域 / 逐步扩展</span></div><div class="btn b">演示</div></a>
+    </div>
+  </section>
+
+  <footer>
+    真实性边界：L07/L08 链路与 DGX Isaac Lab 数据为仓库实测；Stage 2–5 实验步骤是按上游文档与已有代码推导的学习路径，非本仓库跑出结果。本页资源数据核实于 2026-11-25。
+  </footer>
+</div>
+</body>
+</html>

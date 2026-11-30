@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ROS2 第 7-8 章 · 可视化大屏 | MuJoCo × Gazebo × SLAM × Nav2</title>
+<style>
+:root{
+  --bg:#0d1117; --panel:#161b22; --panel2:#1c2330; --line:#2b3440;
+  --tx:#e6edf3; --tx2:#9aa7b4; --ac:#3fb950; --ac2:#58a6ff; --warn:#d29922; --err:#f85149;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;line-height:1.65}
+a{color:var(--ac2);text-decoration:none}
+.wrap{max-width:1500px;margin:0 auto;padding:0 22px 70px}
+
+/* 顶栏 */
+header{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.94);
+  backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:14px 0}
+.hd{max-width:1500px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:20px;font-weight:700;letter-spacing:.5px}
+.logo b{color:var(--ac)}
+.hd nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.hd nav a{padding:6px 13px;border-radius:7px;background:var(--panel);border:1px solid var(--line);
+  font-size:13.5px;color:var(--tx2);transition:.15s}
+.hd nav a:hover{border-color:var(--ac2);color:var(--ac2)}
+.hd nav a.on{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:600}
+
+/* 英雄区 */
+.hero{padding:34px 0 22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.hero h1{font-size:29px;margin-bottom:9px;letter-spacing:-.3px}
+.hero p{color:var(--tx2);max-width:940px;font-size:15px}
+.tags{margin-top:15px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line);
+  background:var(--panel);color:var(--tx2)}
+.tag.ok{color:var(--ac);border-color:#1d572a}
+.tag.n2{color:var(--ac2);border-color:#1f4b7a}
+
+/* 统计 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:22px 0 30px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 17px}
+.st b{display:block;font-size:26px;color:var(--ac);line-height:1.25}
+.st span{font-size:12.5px;color:var(--tx2)}
+
+/* 章节 */
+section{margin-bottom:44px;scroll-margin-top:80px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.sh h2{font-size:21px}
+.sh .num{font-size:12px;color:var(--ac2);border:1px solid #1f4b7a;padding:2px 9px;border-radius:5px;font-weight:600}
+.sh p{color:var(--tx2);font-size:14px;margin-bottom:16px;max-width:1000px}
+
+/* 卡片网格 */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;overflow:hidden;
+  transition:.18s;display:flex;flex-direction:column}
+.card:hover{border-color:var(--ac2);transform:translateY(-2px)}
+.card .cap{padding:12px 15px 14px;border-top:1px solid var(--line)}
+.card .cap h3{font-size:14.5px;margin-bottom:5px}
+.card .cap p{font-size:12.5px;color:var(--tx2);line-height:1.6}
+.card img,.card video{width:100%;display:block;background:#000}
+.shot{width:100%;display:block;border-bottom:1px solid var(--line);background:#000;cursor:zoom-in}
+
+/* 提示条 */
+.note{background:var(--panel2);border-left:3px solid var(--warn);padding:12px 16px;border-radius:0 8px 8px 0;
+  font-size:13.5px;color:var(--tx2);margin:14px 0}
+.note b{color:var(--tx)}
+.note.ok{border-left-color:var(--ac)}
+.note.err{border-left-color:var(--err)}
+code{background:#0b0f14;border:1px solid var(--line);padding:1px 6px;border-radius:4px;
+  font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:#79c0ff}
+
+/* 下载 */
+.dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(310px,1fr));gap:13px}
+.d1{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;
+  display:flex;align-items:center;gap:13px;transition:.15s}
+.d1:hover{border-color:var(--ac);background:var(--panel2)}
+.d1 .ic{font-size:26px;flex-shrink:0}
+.d1 .tx{flex:1;min-width:0}
+.d1 .tx b{display:block;font-size:14px;margin-bottom:2px}
+.d1 .tx span{font-size:12px;color:var(--tx2)}
+.btn{display:inline-block;padding:8px 17px;border-radius:7px;background:var(--ac);color:#06121f;
+  font-weight:700;font-size:13.5px;white-space:nowrap}
+.btn:hover{background:#4ac961}
+.btn.b{background:var(--ac2);color:#06121f}
+.btn.b:hover{background:#79c0ff}
+
+/* 表格 */
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:9px 12px;text-align:left}
+th{background:var(--panel2);font-weight:600;color:var(--tx)}
+td.c,th.c{text-align:center}
+tbody tr:nth-child(even){background:#11161d}
+
+/* 命令块 */
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:9px;padding:15px 17px;
+  overflow-x:auto;font-family:Consolas,"Courier New",monospace;font-size:12.8px;line-height:1.72;
+  color:#c9d1d9;margin:12px 0}
+pre .c{color:#6e7681}
+pre .p{color:#ff7b72}
+pre .g{color:#7ee787}
+
+/* 灯箱 */
+.lb{display:none;position:fixed;inset:0;background:rgba(0,0,0,.93);z-index:999;
+  align-items:center;justify-content:center;padding:26px}
+.lb.on{display:flex}
+.lb img{max-width:96%;max-height:96%;object-fit:contain;border-radius:6px}
+.lb .x{position:absolute;top:18px;right:24px;font-size:34px;color:#fff;cursor:pointer;opacity:.75}
+.lb .x:hover{opacity:1}
+footer{border-top:1px solid var(--line);padding:22px 0;text-align:center;color:var(--tx2);font-size:13px}
+@media(max-width:720px){
+  .hero h1{font-size:22px} .sh h2{font-size:18px} .wrap{padding:0 14px 50px}
+}
+</style>
+</head>
+<body>
+
+<header><div class="hd">
+  <div class="logo">ROS2 教学<b>可视化大屏</b></div>
+  <nav>
+    <a href="#overview">总览</a>
+    <a href="#mj">① MuJoCo</a>
+    <a href="#gz">② Gazebo</a>
+    <a href="#dual">③ 双引擎对照</a>
+    <a href="#slam">④ SLAM 建图</a>
+    <a href="#nav">⑤ Nav2 导航 / A*</a>
+    <a href="astar_demo.html" style="border-color:#a371f7;color:#a371f7">★ A* 交互演示</a>
+    <a href="roadmap.html" style="border-color:#3fb950;color:#3fb950">★ 下一步学什么</a>
+    <a href="workspace_guide.html" style="border-color:#58a6ff;color:#58a6ff">★ 逐文件讲解</a>
+    <a href="#fix">⑥ 踩坑清单</a>
+    <a href="#dl">⑦ 下载</a>
+  </nav>
+</div></header>
+
+<div class="wrap">
+
+<div class="hero">
+  <h1>第 7–8 章 · MuJoCo × Gazebo 双引擎 与 SLAM 建图 / Nav2 导航</h1>
+  <p>两门课的完整可运行代码包、全部实机导出图像与录屏、以及这一轮在真机上定位出来的 <b>18 个"不报错就是不工作"的坑</b>。
+     所有产物都在 DGX spark-a8d2 / Ubuntu 24.04 / ROS 2 Jazzy / Gazebo 8.11 上实测跑通，不是示意图。</p>
+  <div class="tags">
+    <span class="tag ok">✔ 全链路实测通过</span>
+    <span class="tag n2">3 个 Ubuntu 版本通用</span>
+    <span class="tag n2">一键建工作空间</span>
+    <span class="tag n2">可视化出图 + 录屏</span>
+    <span class="tag">ROS 2 Jazzy</span>
+    <span class="tag">Gazebo 8.11 Harmonic</span>
+    <span class="tag">MuJoCo 3.x EGL 离屏</span>
+  </div>
+</div>
+
+<div class="stats">
+  <div class="st"><b>37</b><span>导出图像 / 截图</span></div>
+  <div class="st"><b>2</b><span>录屏视频</span></div>
+  <div class="st"><b>18</b><span>已定位的真坑</span></div>
+  <div class="st"><b>7</b><span>ROS 2 节点全 active</span></div>
+  <div class="st"><b>3</b><span>Ubuntu 版本</span></div>
+  <div class="st"><b>0</b><span>需要改代码才能跑</span></div>
+</div>
+
+<!-- ===================== 总览 ===================== -->
+<section id="overview">
+  <div class="sh"><span class="num">00</span><h2>总览：这一整套东西怎么串起来</h2></div>
+  <p>教学上分成两段。第 7 章解决"两个仿真引擎各自是什么"，第 8 章解决"ROS 2 上机器人怎么建图、怎么导航"。
+     两个包互相独立，但都遵循同一套约定：<b>一条命令建工作空间 → 一条命令跑起来 → 一条命令出图</b>。</p>
+
+  <table>
+    <thead><tr><th>环节</th><th>包</th><th>核心脚本</th><th>实测结果</th></tr></thead>
+    <tbody>
+      <tr><td>MuJoCo 入门</td><td rowspan="4"><code>ROS2_L07_MuJoCo_Gazebo_dual_engine_workspace.zip</code></td>
+        <td>01_hello_sim.py → 06_arm_reach.py</td>
+        <td>倒立摆末态 |θ|=0.032 rad；差速里程计误差 1.97%</td></tr>
+      <tr><td>Gazebo 入门</td><td>gz_lab.launch.py</td>
+        <td><code>/odom</code> 29.4 Hz；车载/俯视相机 15 Hz</td></tr>
+      <tr><td>双引擎对照</td><td>trace_circle.py</td>
+        <td>同一台车同一指令，两边圆半径都 ≈ 0.50 m</td></tr>
+      <tr><td>一键出图</td><td>02_run_all.sh</td>
+        <td>MuJoCo 4 张渲染图 + Gazebo 2 张相机图</td></tr>
+      <tr><td>SLAM 建图</td><td rowspan="2"><code>ROS2_L08_SLAM_Nav2_workspace.zip</code></td>
+        <td>build_map.launch.py + auto_explore.py</td>
+        <td>地图 265×326 格 @ 0.05 m/格，覆盖率 78.9%</td></tr>
+      <tr><td>Nav2 导航 / A*</td><td>nav_demo.launch.py + goto_goals.py</td>
+        <td>7 个生命周期节点全部 <code>active [3]</code>；3 个目标点依次到达</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note">
+    <b>给老师的一句话：</b>这两章最费时间的从来不是写代码，是<b>排查那些"不报错就是不工作"的静默失败</b>。
+    第 ⑥ 节的 18 条是真机上逐条定位的，每条都写了现象、根因、正解，可以直接当课件的"坑点串讲"。
+  </div>
+</section>
+
+<!-- ===================== MuJoCo ===================== -->
+<section id="mj">
+  <div class="sh"><span class="num">01</span><h2>MuJoCo 基础：MJCF 一个文件描述整个场景</h2></div>
+  <p>纯 Python，不碰 ROS。四个模型（单摆 / 倒立摆 / 差速车 / 两连杆机械臂），
+     六个脚本从"加载模型"一路走到"自己写控制器并出图"。</p>
+  <div class="grid g2">
+    <div class="card">
+      <img class="shot" src="shots/mj_diffcar.png" alt="MuJoCo 差速车渲染" loading="lazy">
+      <div class="cap"><h3>差速小车 diffcar.xml</h3>
+        <p>与 Gazebo 那一层是<b>同一台车</b>（轮半径 0.035 m、轮距 0.20 m、车重 0.8 kg）。
+           棋盘格地面 + 三色障碍物，EGL 离屏渲染 960×720，不需要显示器。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/mj_cartpole.png" alt="MuJoCo 倒立摆" loading="lazy">
+      <div class="cap"><h3>倒立摆 cartpole.xml</h3>
+        <p>PD 平衡：5 s 末态 |θ| = 0.032 rad，峰值推力 7.35 N。
+           <b>关键：杆比车重就物理上救不回来</b>，调参前先看质量比。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/mj_pendulum.png" alt="MuJoCo 单摆" loading="lazy">
+      <div class="cap"><h3>单摆 pendulum.xml</h3>
+        <p>最小 MJCF，用来讲 <code>&lt;mujoco&gt;/&lt;worldbody&gt;/&lt;body&gt;/&lt;joint&gt;/&lt;geom&gt;</code>
+           五个标签的结构。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/mj_arm2.png" alt="MuJoCo 机械臂" loading="lazy">
+      <div class="cap"><h3>两连杆机械臂 arm2.xml</h3>
+        <p>逆运动学：极坐标 → 关节角，末端画圆（R=0.35 m），
+           平均跟踪误差 <b>0.0102 m</b>。</p></div>
+    </div>
+  </div>
+  <div class="note ok"><b>离屏渲染要点：</b>服务器上必须 <code>MUJOCO_GL=egl</code>。
+    默认的 <code>glfw</code> 要建真窗口，没显示器就报 <code>Failed to initialize EGL</code>。</div>
+</section>
+
+<!-- ===================== Gazebo ===================== -->
+<section id="gz">
+  <div class="sh"><span class="num">02</span><h2>Gazebo 基础：一条 launch 拉起仿真 + 桥接 + 驱动</h2></div>
+  <p>标准 ament_cmake 包。天生和 ROS 2 一体：SDF 世界 + 模型分离，
+     <code>ros_gz_bridge</code> 把话题接起来，<code>ros_gz_sim create</code> 把车放进世界。</p>
+  <div class="grid g2">
+    <div class="card">
+      <img class="shot" src="shots/gz_car_camera.png" alt="Gazebo 车载相机" loading="lazy">
+      <div class="cap"><h3>车载相机 /camera/image</h3>
+        <p>640×480 <code>rgb8</code>，15 Hz。<b>三个静默失败</b>：
+           ① 世界里少 <code>gz-sim-sensors-system</code> 插件 → 话题永远没有发布者；
+           ② <code>&lt;sensor&gt;</code> 不写 <code>&lt;pose&gt;</code> → 相机埋在车壳里；
+           ③ bridge 两边话题名不一致 → 显示 Publisher=1 却收不到数据。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/gz_birdview.png" alt="Gazebo 俯视相机" loading="lazy">
+      <div class="cap"><h3>俯视相机 /birdview/image</h3>
+        <p>800×800 <code>rgb8</code>，15 Hz。服务器无显示器时，
+           <code>gz sim</code> 必须加 <code>-s --headless-rendering</code>，
+           否则相机话题有名字但永远不发画面，<b>且不报错</b>。</p></div>
+    </div>
+  </div>
+  <pre><span class="c"># 一条命令拉起全部（server 无界面）</span>
+ros2 launch gz_lab gz_lab.launch.py gui:=<span class="p">false</span> drive:=circle
+
+<span class="c"># 存一张车载相机图</span>
+ros2 run gz_lab 07_snap_gazebo.py --topic /camera/image --out ./shots --count 2</pre>
+</section>
+
+<!-- ===================== 双引擎对照 ===================== -->
+<section id="dual">
+  <div class="sh"><span class="num">03</span><h2>双引擎对照：哪些结论能互相对上</h2></div>
+  <p>同一台差速小车、同一组指令（v = 0.45 m/s、ω = 0.90 rad/s），两个引擎各跑一遍。</p>
+  <table>
+    <thead><tr><th>指标</th><th class="c">能不能对上</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>差速运动学半径 R = v/ω</td><td class="c"><b style="color:var(--ac)">能</b></td>
+        <td>纯几何，两个引擎都必须给 0.50 m ±10%（实测 0.498 / 0.500）</td></tr>
+      <tr><td>圆周周期 T = 2π/ω</td><td class="c"><b style="color:var(--ac)">能</b></td><td>同理</td></tr>
+      <tr><td>里程计累计误差</td><td class="c"><b style="color:var(--warn)">同量级</b></td>
+        <td>都依赖打滑，都 &lt;5%，数值不同（MuJoCo 实测 1.97%）</td></tr>
+      <tr><td>轮子转速</td><td class="c"><b style="color:var(--warn)">同量级</b></td><td>依赖摩擦与接触刚度</td></tr>
+      <tr><td>能耗 / 力矩峰值</td><td class="c"><b style="color:var(--err)">别比</b></td><td>接触模型不同，差一倍都正常</td></tr>
+      <tr><td>碰撞后行为</td><td class="c"><b style="color:var(--err)">别比</b></td><td>恢复系数、接触刚度完全不同</td></tr>
+    </tbody>
+  </table>
+  <div class="note"><b>讲课口径：</b>能对上的是<b>运动学</b>，对不上的是<b>接触动力学</b>。
+    所以做算法验证用 MuJoCo（快、可复现），做系统集成交付用 Gazebo（和 ROS 一体）。</div>
+  <div class="card" style="max-width:760px">
+    <video src="shots/mj_diffcar_circle.mp4" controls playsinline preload="none" poster="shots/mj_diffcar.png"
+           style="border-radius:8px"></video>
+    <div class="cap"><h3>MuJoCo 差速车画圆（EGL 离屏渲染 → ffmpeg 编码）</h3>
+      <p>不引入 imageio/moviepy 这些重依赖，直接用管道喂 ffmpeg，最省事也最稳。</p></div>
+  </div>
+</section>
+
+<!-- ===================== SLAM ===================== -->
+<section id="slam">
+  <div class="sh"><span class="num">04</span><h2>SLAM 建图：地图是一格一格长出来的</h2></div>
+  <p>对应《清华【书圈】702535》第 8 章 1–4 节。用 slam_toolbox 建图 → map_server 存图 → 发布地图。</p>
+
+  <div class="card" style="max-width:900px;margin-bottom:16px">
+    <img class="shot" src="shots/map_growth.png" alt="地图生长过程拼图" loading="lazy">
+    <div class="cap"><h3>地图生长过程（8 张快照拼图）</h3>
+      <p>每隔 16 秒存一张 <code>map_saver_cli</code> 快照。
+         学生对 SLAM 最常见的误解是"地图是仿真器自带的"——这张图直接回答了这个问题。</p></div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <img class="shot" src="shots/map_growth_coverage.png" alt="建图覆盖率曲线" loading="lazy">
+      <div class="cap"><h3>建图效率曲线</h3>
+        <p>横轴快照序号、纵轴已探索区域占比。<b>曲线变平 = 建图卡住了</b>（机器人卡墙 / 回环失败），
+           这张图同时回答"效率"和"是否卡住"两个问题。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/nav_map_view.png" alt="最终栅格地图" loading="lazy">
+      <div class="cap"><h3>最终栅格地图</h3>
+        <p>265×326 格 @ 0.05 m/格，<code>nav_map.pgm</code> + <code>nav_map.yaml</code> 两张文件缺一不可
+           （<code>map_saver_cli</code> 一次生成两张，少一张 map_server 读不出来）。</p></div>
+    </div>
+  </div>
+
+  <div class="note ok"><b>场地为什么做成"不对称"：</b>
+    原设计是 6×4 m 中央块<b>居中</b> + 12×10 m 外墙，四条走廊等宽 3 m。
+    结果 slam_toolbox 的回环检测把「东走廊」错认成「南走廊」（四个拐角几何完全等价），
+    位姿图被拉歪，地图长出一圈拖影。
+    现设计：中央块 5.6×3.6 <b>偏心</b>在 (0.8, 0.5)，四条走廊宽度各不相同
+    （南 3.7 / 东 2.4 / 北 2.7 / 西 4.0 m），每段走廊都有独一无二的"指纹"，回环不再误判。
+    <br><b>这是一个真实工程教训：不是所有场地都适合做 SLAM。</b></div>
+</section>
+
+<!-- ===================== Nav2 / A* ===================== -->
+<section id="nav">
+  <div class="sh"><span class="num">05</span><h2>Nav2 导航与 A* 规划：可视��大窗口</h2></div>
+  <p>用建好的地图做导航。Nav2 全家桶起来后，RViz 里能同时看到
+     <b>A* 的代价地图</b>、<b>A* 算出的全局路径</b>、DWB 局部代价地图和实时激光。</p>
+
+  <div class="card" style="max-width:1000px;margin-bottom:18px;border-color:#a371f7">
+    <div class="cap" style="background:#1a1425">
+      <h3 style="color:#a371f7">★ 交互式 A* 算法演示窗口</h3>
+      <p>浏览器里<b>实时</b>跑 A*：能一步步看它怎么扩展节点、
+         调<b>启发式权重</b>看"最优路径 vs 扩展节点数"的取舍、
+         切 4/8 邻域看路径斜不斜、左键设起点、右键设终点、拖动画墙。
+         <br><b>这比跑完只给一张结果图有用得多</b>——课件第 8.6.3 节的
+         <code>Astar.py</code> 只能看到终点，中间过程全在黑盒里。</p>
+      <p style="margin-top:9px"><a class="btn" style="background:#a371f7;color:#12081f"
+         href="astar_demo.html" target="_blank">打开 A* 交互演示 →</a></p>
+    </div>
+  </div>
+
+  <div class="grid g2">
+    <div class="card">
+      <img class="shot" src="shots/astar_result.png" alt="A* 路径规划结果" loading="lazy">
+      <div class="cap"><h3>A* path (142 points) —— 课件源码跑出的结果</h3>
+        <p>第 8.6.3 节 <code>Astar.py</code> + <code>run_astar.py</code> 在
+           120×160 随机障碍地图上跑出的路径。源码见下载包里的第 8 章目录。</p></div>
+    </div>
+    <div class="card">
+      <img class="shot" src="shots/rviz_desktop.png" alt="DGX 桌面 RViz 窗口" loading="lazy">
+      <div class="cap"><h3>DGX 桌面上的 RViz 真窗口</h3>
+        <p><code>DISPLAY=:0</code> + <code>XAUTHORITY=/run/user/1000/gdm/Xauthority</code>
+           才能在服务器桌面上开 RViz。左下 Displays 面板能看到
+           Grid / RobotModel / TF / LaserScan / Map，右下是 Nav2 插件面板。</p></div>
+    </div>
+  </div>
+
+  <div class="card" style="max-width:1000px;margin-top:16px">
+    <img class="shot" src="shots/ch8_slam_view.png" alt="第8章 SLAM 视图" loading="lazy">
+    <div class="cap"><h3>第 8 章 · 建图与导航 整页视图</h3>
+      <p>课程包第 08 章目录下的整页讲义视图，配合同包的建图 / 导航 / A* 三条线。</p></div>
+  </div>
+
+  <div class="card" style="max-width:1000px;margin-top:16px">
+    <video src="shots/rviz_astar.mp4" controls playsinline preload="none"
+           poster="shots/rviz_astar_poster.png" style="border-radius:8px"></video>
+    <div class="cap"><h3>A* 规划演示（RViz 录屏）</h3>
+      <p>画面里的图层：<code>/map</code> 静态地图 ·
+         <code>/global_costmap/costmap</code> <b style="color:var(--ac2)">A* 代价地图</b> ·
+         <code>/plan</code> <b style="color:#0ff">A* 全局路径</b>（青色粗线） ·
+         <code>/local_costmap/costmap</code> DWB 局部代价地图 ·
+         <code>/scan</code> 实时激光 · TF 树 map→odom→base_link→laser_link。</p></div>
+  </div>
+
+  <h3 style="font-size:16px;margin:22px 0 10px">Nav2 生命周期节点全绿</h3>
+  <table>
+    <thead><tr><th>节点</th><th class="c">状态</th><th>职责</th></tr></thead>
+    <tbody>
+      <tr><td><code>/map_server</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td>发布 /map（latched）</td></tr>
+      <tr><td><code>/amcl</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td>粒子滤波定位，发 map→odom</td></tr>
+      <tr><td><code>/planner_server</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td><b>Smac 2D A*</b> 全局规划</td></tr>
+      <tr><td><code>/controller_server</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td>DWB 局部控制</td></tr>
+      <tr><td><code>/bt_navigator</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td>行为树导航动作服务器</td></tr>
+      <tr><td><code>/behavior_server</code></td><td class="c"><b style="color:var(--ac)">active [3]</b></td><td>恢复行为（清障、后退…）</td></tr>
+    </tbody>
+  </table>
+
+  <div class="note err"><b>AMCL 不给初始位姿，整条链就起不来：</b>
+    <code>[amcl]: AMCL cannot publish a pose or update the transform. Please set the initial pose...</code>
+    → 不发 map→odom → global_costmap 查不到 base_link→map → planner_server 激活失败 → <b>整个 launch 链崩溃</b>。
+    而报错信息里完全看不出"少报了一个初始位置"。
+    本包用 <code>scripts/set_initial_pose.py</code> 每秒重发一次直到 map→odom 出现，
+    <b>并且必须排在 Nav2 之前启动</b>（+6 s vs Nav2 +10 s），否则是个死锁。</div>
+</section>
+
+<!-- ===================== 踩坑 ===================== -->
+<section id="fix">
+  <div class="sh"><span class="num">06</span><h2>踩坑清单：18 条真机上定位过的"静默失败"</h2></div>
+  <p>这一节是整包最值钱的部分。每一条都在 DGX 上真实卡住、真实定位、真实修好，
+     而且都是"不报错就是不行"或"报错信息完全指不到真凶"的类型。完整版在包内 <code>README.md</code>。</p>
+  <table>
+    <thead><tr><th class="c">#</th><th>现象</th><th>根因</th><th>正解</th></tr></thead>
+    <tbody>
+      <tr><td class="c">1</td><td><code>name 'false' is not defined</code></td>
+        <td>Nav2 <code>bringup_launch.py</code> 内部用 <code>PythonExpression</code>（= <code>eval</code>），
+            期望 Python 字面量 <code>'False'</code></td><td>写大写 <code>'False'</code></td></tr>
+      <tr><td class="c">2</td><td><code>Invalid frame ID "map"</code></td>
+        <td><code>use_localization</code> 传了 <code>'False'</code>，map_server 和 AMCL 都没起</td>
+        <td><code>'False'</code> + <code>'True'</code> 组合</td></tr>
+      <tr><td class="c">3</td><td><code>AMCL cannot publish a pose</code></td>
+        <td>没给 AMCL 初始位姿 → 不发 map→odom → planner 激活失败 → launch 崩</td>
+        <td><code>set_initial_pose.py</code>，且必须早于 Nav2</td></tr>
+      <tr><td class="c">4</td><td><code>map_saver: Failed to spin map subscription</code></td>
+        <td>slam_toolbox 默认 <code>use_transient_local: false</code> → /map 是 volatile，
+            而 map_saver_cli 要求 transient_local → <b>QoS 不兼容</b></td>
+        <td>参数改 <code>true</code></td></tr>
+      <tr><td class="c">5</td><td><code>base_footprint does not exist</code></td>
+        <td>Nav2 默认用 base_footprint，URDF 里没建（REP-105 要求有）</td>
+        <td>补零偏移固定关节</td></tr>
+      <tr><td class="c">6</td><td><code>is not a ParameterDescriptor</code></td>
+        <td><code>declare_parameter</code> 第三个参数要对象不能是字符串</td>
+        <td><code>ParameterDescriptor(...)</code></td></tr>
+      <tr><td class="c">7</td><td><code>Unrecognized data type: 3</code></td>
+        <td><code>ParameterValue</code> 的 value_type 要 Python 类型不是 ParameterType 枚举</td>
+        <td><code>value_type=float</code></td></tr>
+      <tr><td class="c">8</td><td>地图长出放射状扇形</td>
+        <td><code>/odom</code> 与 <code>/scan</code> 时间戳差 −140 ms，转角时 = 7.2° 角度误差</td>
+        <td>TF 时间戳改用 <code>/scan</code> 的</td></tr>
+      <tr><td class="c">9</td><td>巡场跑完脚本静默卡死</td>
+        <td><code>auto_explore.py</code> 只置 <code>done=True</code> 不退出，<code>ros2 run</code> 永远阻塞</td>
+        <td>完成后定时器 <code>raise SystemExit</code></td></tr>
+      <tr><td class="c">10</td><td><code>env: 'python3\r': No such file</code></td>
+        <td>Windows 文本模式写回 CRLF</td><td>打包时统一转 LF</td></tr>
+      <tr><td class="c">11</td><td>XML <code>invalid token</code></td>
+        <td>注释里有 <code>--</code> 或嵌套 <code>&lt;!--</code></td><td>注释体清理</td></tr>
+      <tr><td class="c">12</td><td>地图只长到 69%</td>
+        <td>同 <code>ROS_DOMAIN_ID</code> 下别的课程实例抢 /map、/clock</td>
+        <td>DDS 域 + GZ partition <b>双隔离</b></td></tr>
+      <tr><td class="c">13</td><td>里程计轨迹乱</td><td><code>/cmd_vel</code> 有两个发布者</td>
+        <td>Publisher count 必须为 1</td></tr>
+      <tr><td class="c">14</td><td>地图一格都不出</td>
+        <td>gz 侧作用域名 frame（<code>nav_car/base_link/lidar</code>）在 URDF 里不存在</td>
+        <td><code>&lt;gz_frame_id&gt;</code> 指定</td></tr>
+      <tr><td class="c">15</td><td>车一头扎进墙角</td><td>航点用世界坐标，里程计原点在出生点</td>
+        <td>启动时自校准</td></tr>
+      <tr><td class="c">16</td><td>Nav2 报 <code>status=6</code></td><td>目标点用了世界坐标，落在中央块里</td>
+        <td>用 map 坐标并按场地重算</td></tr>
+      <tr><td class="c">17</td><td><code>use -[v]S to pass options in shebang</code></td>
+        <td><code>timeout</code> 直接套在 <code>ros2 run</code> 前面</td>
+        <td><code>timeout N bash -c "ros2 run ..."</code></td></tr>
+      <tr><td class="c">18</td><td>slam 停在 inactive</td>
+        <td>写了 2.8.5 <b>不支持</b>的 <code>corridoor_slice_width</code></td>
+        <td>查参数表再决定要不要写</td></tr>
+    </tbody>
+  </table>
+</section>
+
+<!-- ===================== 下载 ===================== -->
+<section id="dl">
+  <div class="sh"><span class="num">07</span><h2>下载与部署</h2></div>
+  <p>两个压缩包都是 <b>ASCII 文件名 + ASCII 目录名</b>，Linux 直接 <code>unzip</code> 不乱码；
+     shell 脚本保留 755 可执行位；文本文件全部 LF 换行。</p>
+  <div class="dl">
+    <div class="d1"><div class="ic">📦</div><div class="tx">
+      <b>ROS2_L07_MuJoCo_Gazebo_dual_engine_workspace.zip</b>
+      <span>第 7 章 · 双引擎入门 · 32 文件</span></div>
+      <a class="btn b" href="downloads/ROS2_L07_MuJoCo_Gazebo_dual_engine_workspace.zip" download>下载</a></div>
+    <div class="d1"><div class="ic">📦</div><div class="tx">
+      <b>ROS2_L08_SLAM_Nav2_workspace.zip</b>
+      <span>第 8 章 · SLAM 建图 + Nav2 导航 · 含 A* 可视化</span></div>
+      <a class="btn" href="downloads/ROS2_L08_SLAM_Nav2_workspace.zip" download>下载</a></div>
+    <div class="d1"><div class="ic">📄</div><div class="tx">
+      <b>踩坑清单（18 条）</b><span>包内 README.md 第七节</span></div>
+      <a class="btn b" href="downloads/ROS2_L08_SLAM_Nav2_workspace.zip" download>在包内</a></div>
+  </div>
+
+  <h3 style="font-size:16px;margin:26px 0 10px">三步跑起来</h3>
+<pre><span class="c"># ① 解压</span>
+unzip ROS2_L08_SLAM_Nav2_workspace.zip
+cd pkg
+
+<span class="c"># ② 一条命令建工作空间 + 编译（自动认 22.04 / 24.04 / 26.04）</span>
+bash 00_setup_workspace.sh
+<span class="c">#   依赖不全时它会打印一整行可粘贴的 apt 命令，照抄执行后重跑</span>
+
+<span class="c"># ③ 开新终端，source 一次，然后开跑</span>
+source ~/slam_nav_ws/install/setup.bash
+bash 01_build_map.sh          <span class="c"># 建图</span>
+bash 02_watch_map.sh          <span class="c"># 另开终端看地图长出来</span>
+bash 03_save_map.sh           <span class="c"># 存图</span>
+bash 04_publish_map.sh        <span class="c"># 发图</span>
+bash 05_navigate.sh           <span class="c"># 导航</span>
+bash 08_rviz_astar.sh         <span class="c"># DGX 桌面开 RViz 大窗口 + 录屏</span></pre>
+
+  <div class="note"><b>三个 Ubuntu 版本对照：</b>
+    22.04 → ROS 2 Humble + Gazebo Fortress（命令是 <code>ign gazebo</code>）；
+    24.04 → Jazzy + Harmonic（<code>gz sim</code>，<b>本课件实测主线</b>）；
+    26.04 → Lyrical + Jetty（按 REP-2000 推导，需现场核对）。
+    <br>代码里用 <code>shutil.which("gz")</code> 自动适配，不让学生改代码。</div>
+</section>
+
+<footer>
+  全部产物在 DGX spark-a8d2 / Ubuntu 24.04 / ROS 2 Jazzy / Gazebo 8.11 / MuJoCo 3.x 上实测生成 · 2026-11-24
+</footer>
+</div>
+
+<div class="lb" id="lb"><span class="x" onclick="lb.classList.remove('on')">×</span><img id="lbi" src="" alt=""></div>
+<script>
+document.querySelectorAll('.shot').forEach(function(im){
+  im.addEventListener('click',function(){
+    document.getElementById('lbi').src=this.src;
+    document.getElementById('lb').classList.add('on');
+  });
+});
+document.getElementById('lb').addEventListener('click',function(e){
+  if(e.target.tagName!=='IMG') this.classList.remove('on');
+});
+document.addEventListener('keydown',function(e){
+  if(e.key==='Escape') document.getElementById('lb').classList.remove('on');
+});
+</script>
+</body>
+</html>

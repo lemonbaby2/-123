@@ -1,0 +1,70 @@
+# =============================================================================
+# bridge.yaml —— 第 9 章 3D 重建的「翻译对照表」
+# =============================================================================
+# 与第 8 章 nav_bridge.yaml 的差别主要是多了三路相机数据：
+#   /camera/image        彩色图
+#   /camera/depth_image  深度图（32FC1，单位米）
+#   /camera/camera_info  内参 K
+#
+# 三个一定会踩的坑（都是实测出来的）：
+#   1) depth_image 的 gz 类型是 gz.msgs.Image（不是 DepthImage），写错直接静默跳过
+#   2) camera_info 必须桥！不桥的话 rgbd_to_cloud 算不出 fx/fy/cx/cy，
+#      表现是"图像和深度都有，点云就是不出现"——最费时间的一种失败
+#   3) tf 桥接用 Pose_V，方向是 GZ_TO_ROS（Gazebo 是 TF 的源）
+# =============================================================================
+
+# --- 时钟 ---
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# --- 速度指令（ROS → Gazebo）---
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name: "/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# --- 里程计 ---
+- ros_topic_name: "/odom"
+  gz_topic_name: "/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# --- TF（odom → base_link 由 DiffDrive 插件发布）---
+- ros_topic_name: "/tf"
+  gz_topic_name: "/tf"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# --- 关节状态（RViz 里让轮子转起来）---
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# --- 彩色图 ---
+- ros_topic_name: "/camera/image"
+  gz_topic_name: "/camera/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# --- 深度图（关键：gz.msgs.Image，不是 DepthImage）---
+- ros_topic_name: "/camera/depth_image"
+  gz_topic_name: "/camera/depth_image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# --- 相机内参（少这条就重建不出来）---
+- ros_topic_name: "/camera/camera_info"
+  gz_topic_name: "/camera/camera_info"
+  ros_type_name: "sensor_msgs/msg/CameraInfo"
+  gz_type_name: "gz.msgs.CameraInfo"
+  direction: GZ_TO_ROS

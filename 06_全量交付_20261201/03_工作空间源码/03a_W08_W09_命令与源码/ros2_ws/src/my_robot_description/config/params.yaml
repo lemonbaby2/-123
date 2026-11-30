@@ -1,0 +1,27 @@
+# 第08周 参数文件（可选，手册 E1 的 -p 参数集中写法）
+#
+# 用法：
+#   ros2 run robot_state_publisher robot_state_publisher \
+#     --ros-args --params-file config/params.yaml \
+#     -p robot_description:="$(xacro urdf/demo_bot.urdf.xacro)"
+#
+# 注意：robot_description 不要写进 yaml（XML 放进 yaml 转义极易出错），
+# 一律用 -p robot_description:="$(xacro ...)" 现算现传。
+robot_state_publisher:
+  ros__parameters:
+    publish_frequency: 30.0
+    use_sim_time: false
+    frame_prefix: ""
+
+joint_state_publisher:
+  ros__parameters:
+    rate: 30
+    use_sim_time: false
+    # 非 fixed 关节：两轮 continuous、两臂 revolute、两指 prismatic = 6 个
+    zeros:
+      wheel_left_joint: 0.0
+      wheel_right_joint: 0.0
+      arm_joint1: 0.0
+      arm_joint2: 0.0
+      gripper_left_joint: 0.0
+      gripper_right_joint: 0.0

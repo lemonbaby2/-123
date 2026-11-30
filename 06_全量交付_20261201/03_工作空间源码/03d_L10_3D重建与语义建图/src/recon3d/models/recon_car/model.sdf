@@ -1,0 +1,181 @@
+<?xml version="1.0" ?>
+<!--
+  recon_car/model.sdf —— 第 9 章 3D 重建用的差速小车
+
+  与第 8 章 nav_car 的差别只有一处核心：传感器从「2D 激光 + 普通相机」
+  换成了「RGB-D 相机」。其余（底盘、差速、odom/TF）完全同构 ——
+  这也是本课想讲的第一个知识点：**换任务不换底盘，换的是传感器和算法**。
+
+  RGB-D 相机一次给三样东西：
+    /camera/image        彩色图（RGB）
+    /camera/depth_image  深度图（每个像素到相机的距离）
+    /camera/camera_info  内参 K（fx, fy, cx, cy）
+  三样凑齐，才能把一个像素反投影成三维点 —— 少 camera_info 就算不出来，
+  这是学生最常卡住的地方（话题都在，就是重建不出东西）。
+-->
+<sdf version="1.9">
+  <model name="recon_car">
+    <pose>1.0 1.2 0.10 0 0 0</pose>
+    <static>false</static>
+
+    <!-- ================= 底盘 ================= -->
+    <link name="base_link">
+      <inertial>
+        <mass>5.0</mass>
+        <inertia>
+          <ixx>0.10</ixx><ixy>0</ixy><ixz>0</ixz>
+          <iyy>0.16</iyy><iyz>0</iyz>
+          <izz>0.20</izz>
+        </inertia>
+      </inertial>
+
+      <collision name="c">
+        <geometry><box><size>0.42 0.30 0.14</size></box></geometry>
+      </collision>
+      <visual name="v">
+        <geometry><box><size>0.42 0.30 0.14</size></box></geometry>
+        <material>
+          <ambient>0.92 0.92 0.95 1</ambient>
+          <diffuse>0.95 0.95 0.97 1</diffuse>
+          <specular>0.2 0.2 0.2 1</specular>
+        </material>
+      </visual>
+
+      <!-- 顶部一块深色板，让相机画面里有参照物 -->
+      <visual name="deck">
+        <pose>0 0 0.09 0 0 0</pose>
+        <geometry><box><size>0.30 0.24 0.03</size></box></geometry>
+        <material>
+          <ambient>0.15 0.15 0.18 1</ambient>
+          <diffuse>0.18 0.18 0.22 1</diffuse>
+        </material>
+      </visual>
+
+      <!-- 相机支架（视觉，用于在 Gazebo 里看清相机朝向） -->
+      <visual name="cam_mount">
+        <pose>0.17 0 0.18 0 0.12 0</pose>
+        <geometry><box><size>0.05 0.09 0.05</size></box></geometry>
+        <material>
+          <ambient>0.20 0.20 0.22 1</ambient>
+          <diffuse>0.24 0.24 0.26 1</diffuse>
+        </material>
+      </visual>
+    </link>
+
+    <!-- ================= 两个驱动轮 ================= -->
+    <link name="wheel_l">
+      <pose>0 0.17 0.065 -1.5707 0 0</pose>
+      <inertial>
+        <mass>0.4</mass>
+        <inertia><ixx>0.002</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.002</iyy><iyz>0</iyz><izz>0.003</izz></inertia>
+      </inertial>
+      <collision name="c">
+        <geometry><cylinder><radius>0.065</radius><length>0.04</length></cylinder></geometry>
+      </collision>
+      <visual name="v">
+        <geometry><cylinder><radius>0.065</radius><length>0.04</length></cylinder></geometry>
+        <material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+    </link>
+
+    <link name="wheel_r">
+      <pose>0 -0.17 0.065 -1.5707 0 0</pose>
+      <inertial>
+        <mass>0.4</mass>
+        <inertia><ixx>0.002</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.002</iyy><iyz>0</iyz><izz>0.003</izz></inertia>
+      </inertial>
+      <collision name="c">
+        <geometry><cylinder><radius>0.065</radius><length>0.04</length></cylinder></geometry>
+      </collision>
+      <visual name="v">
+        <geometry><cylinder><radius>0.065</radius><length>0.04</length></cylinder></geometry>
+        <material><ambient>0.12 0.12 0.12 1</ambient><diffuse>0.15 0.15 0.15 1</diffuse></material>
+      </visual>
+    </link>
+
+    <link name="caster">
+      <pose>-0.15 0 -0.02 0 0 0</pose>
+      <inertial>
+        <mass>0.2</mass>
+        <inertia><ixx>0.001</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>0.001</iyy><iyz>0</iyz><izz>0.001</izz></inertia>
+      </inertial>
+      <collision name="c">
+        <geometry><sphere><radius>0.03</radius></sphere></geometry>
+        <surface><friction><ode><mu>0.0</mu><mu2>0.0</mu2></ode></friction></surface>
+      </collision>
+      <visual name="v">
+        <geometry><sphere><radius>0.03</radius></sphere></geometry>
+        <material><ambient>0.3 0.3 0.3 1</ambient><diffuse>0.35 0.35 0.35 1</diffuse></material>
+      </visual>
+    </link>
+
+    <joint name="wheel_l_joint" type="revolute">
+      <parent>base_link</parent><child>wheel_l</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-50</lower><upper>50</upper><effort>20</effort><velocity>30</velocity></limit></axis>
+    </joint>
+    <joint name="wheel_r_joint" type="revolute">
+      <parent>base_link</parent><child>wheel_r</child>
+      <axis><xyz>0 1 0</xyz><limit><lower>-50</lower><upper>50</upper><effort>20</effort><velocity>30</velocity></limit></axis>
+    </joint>
+    <joint name="caster_joint" type="fixed">
+      <parent>base_link</parent><child>caster</child>
+    </joint>
+
+    <!-- ================= 传感器：RGB-D 相机（本课核心） ================= -->
+    <link name="camera_link">
+      <pose>0.20 0 0.22 0 0.10 0</pose>
+      <inertial>
+        <mass>0.05</mass>
+        <inertia><ixx>1e-5</ixx><ixy>0</ixy><ixz>0</ixz>
+                 <iyy>1e-5</iyy><iyz>0</iyz><izz>1e-5</izz></inertia>
+      </inertial>
+      <sensor name="rgbd_cam" type="rgbd_camera">
+        <pose>0 0 0 0 0 0</pose>
+        <always_on>1</always_on>
+        <visualize>true</visualize>
+        <topic>camera</topic>
+        <gz_frame_id>camera_link</gz_frame_id>
+        <update_rate>10</update_rate>
+        <camera>
+          <horizontal_fov>1.20</horizontal_fov>
+          <!-- 640x480 是课堂折中：再高 GPU 在 GB10 上掉帧，再低点云太稀看不出形状 -->
+          <image>
+            <width>640</width>
+            <height>480</height>
+            <format>R8G8B8</format>
+          </image>
+          <clip>
+            <near>0.05</near>
+            <far>20.0</far>
+          </clip>
+        </camera>
+      </sensor>
+    </link>
+
+    <joint name="camera_joint" type="fixed">
+      <parent>base_link</parent><child>camera_link</child>
+    </joint>
+
+    <!-- ================= 插件 ================= -->
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>wheel_l_joint</left_joint>
+      <right_joint>wheel_r_joint</right_joint>
+      <wheel_separation>0.34</wheel_separation>
+      <wheel_radius>0.065</wheel_radius>
+      <topic>cmd_vel</topic>
+      <odom_topic>odom</odom_topic>
+      <tf_topic>tf</tf_topic>
+      <frame_id>odom</frame_id>
+      <child_frame_id>base_link</child_frame_id>
+      <odom_publish_frequency>30</odom_publish_frequency>
+    </plugin>
+
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>joint_states</topic>
+    </plugin>
+
+  </model>
+</sdf>

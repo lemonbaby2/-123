@@ -1,0 +1,130 @@
+<?xml version="1.0" ?>
+<!--
+  recon_world.sdf —— 第 9 章「3D 重建与语义建图」的仿真场地
+
+  与第 8 章 nav_world.sdf 的区别：这里不是给 2D 激光建图用的，
+  而是给 RGB-D 相机做三维重建用的，所以：
+    1) 场景里放了三种颜色的物体（红箱 / 绿桶 / 蓝块）—— 语义分割要有区分度
+    2) 地面是深灰、墙面浅灰 —— 让"地面 / 墙 / 物体"三类在颜色和高度上都能分开
+    3) 场地 10 x 8 m，比第 8 章小一点，便于相机在有限视角内拍全
+
+  为什么需要颜色差异：语义建图的第一步是"能分开"，第二步才是"给名字"。
+  真实场景里靠 VLM（CLIP/GroundingDINO）给名字；课堂里先用颜色+高度做教学代理，
+  能跑通同一套数据流，换成 VLM 只替换标注节点，其余不动。
+-->
+<sdf version="1.9">
+  <world name="recon_world">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+    </light>
+
+    <!-- ================= 地面 ================= -->
+    <model name="ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="c">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material>
+            <!-- 深灰地面：与白墙、彩色物体形成对比，点云里一眼能分开 -->
+            <ambient>0.30 0.30 0.32 1</ambient>
+            <diffuse>0.34 0.34 0.36 1</diffuse>
+            <specular>0.05 0.05 0.05 1</specular>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ================= 四面外墙（10 x 8 m） ================= -->
+    <model name="wall_n"><static>true</static><pose>5 8 0.5 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>10 0.2 1</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>10 0.2 1</size></box></geometry>
+        <material><ambient>0.86 0.86 0.88 1</ambient><diffuse>0.90 0.90 0.92 1</diffuse></material>
+      </visual>
+    </link></model>
+
+    <model name="wall_s"><static>true</static><pose>5 0 0.5 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>10 0.2 1</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>10 0.2 1</size></box></geometry>
+        <material><ambient>0.86 0.86 0.88 1</ambient><diffuse>0.90 0.90 0.92 1</diffuse></material>
+      </visual>
+    </link></model>
+
+    <model name="wall_w"><static>true</static><pose>0 4 0.5 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.2 8 1</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 8 1</size></box></geometry>
+        <material><ambient>0.86 0.86 0.88 1</ambient><diffuse>0.90 0.90 0.92 1</diffuse></material>
+      </visual>
+    </link></model>
+
+    <model name="wall_e"><static>true</static><pose>10 4 0.5 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.2 8 1</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.2 8 1</size></box></geometry>
+        <material><ambient>0.86 0.86 0.88 1</ambient><diffuse>0.90 0.90 0.92 1</diffuse></material>
+      </visual>
+    </link></model>
+
+    <!-- ================= 三个语义物体 ================= -->
+    <!-- 1) 红色箱子：0.8m 立方，语义类别 "box" -->
+    <model name="red_box"><static>true</static><pose>2.5 5.5 0.4 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.8 0.8 0.8</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.8 0.8 0.8</size></box></geometry>
+        <material><ambient>0.75 0.10 0.10 1</ambient><diffuse>0.85 0.12 0.12 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+      </visual>
+    </link></model>
+
+    <!-- 2) 绿色圆桶：半径 0.35、高 1.0，语义类别 "barrel" -->
+    <model name="green_barrel"><static>true</static><pose>6.5 5.0 0.5 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><cylinder><radius>0.35</radius><length>1.0</length></cylinder></geometry></collision>
+      <visual name="v"><geometry><cylinder><radius>0.35</radius><length>1.0</length></cylinder></geometry>
+        <material><ambient>0.10 0.55 0.15 1</ambient><diffuse>0.12 0.68 0.18 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+      </visual>
+    </link></model>
+
+    <!-- 3) 蓝色矮块：1.2 x 0.6 x 0.3，语义类别 "low_block"（贴近地面，考"高度"这一维） -->
+    <model name="blue_block"><static>true</static><pose>8.5 2.8 0.15 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>1.2 0.6 0.3</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>1.2 0.6 0.3</size></box></geometry>
+        <material><ambient>0.10 0.25 0.75 1</ambient><diffuse>0.12 0.30 0.85 1</diffuse><specular>0.1 0.1 0.1 1</specular></material>
+      </visual>
+    </link></model>
+
+    <!-- 4) 一根柱子，给点云一点垂直结构，便于看重建效果 -->
+    <model name="pillar"><static>true</static><pose>5 2.5 0.75 0 0 0</pose><link name="l">
+      <collision name="c"><geometry><box><size>0.3 0.3 1.5</size></box></geometry></collision>
+      <visual name="v"><geometry><box><size>0.3 0.3 1.5</size></box></geometry>
+        <material><ambient>0.70 0.55 0.30 1</ambient><diffuse>0.78 0.62 0.34 1</diffuse></material>
+      </visual>
+    </link></model>
+
+    <!-- ================= 机器人（从 models/recon_car 载入） ================= -->
+    <!-- 用 include 而不是 spawn 节点：模型随世界一起加载，
+         省掉「先起 Gazebo、再等服务、再 spawn」的三段等待，
+         学生少一个"为什么 spawn 失败"的坑。 -->
+    <include>
+      <uri>model://recon_car</uri>
+      <name>recon_car</name>
+      <pose>1.0 1.2 0.10 0 0 0</pose>
+    </include>
+
+  </world>
+</sdf>

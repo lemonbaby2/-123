@@ -1,0 +1,228 @@
+<?xml version="1.0"?>
+<!--
+  第08周 课堂模型：demo_bot 的 Xacro 参数化版本
+  =====================================================
+  与 demo_bot.urdf 的关系：结构完全等价（13 link / 12 joint），
+  差别只在于尺寸、名字、轮径由 <xacro:arg> / <xacro:property> 驱动。
+
+  展开：xacro urdf/demo_bot.urdf.xacro
+  传参：xacro urdf/demo_bot.urdf.xacro wheel_radius:=0.08 wheel_gap:=0.22 arm_len1:=0.32
+-->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="demo_bot">
+
+  <!--
+    ★ 铁律（实测，别改回去）：
+    根节点 <robot name="..."> 不能用「带 default 的 $(arg)」。
+    原因：xacro 的 process_doc() 先 eval_all(root)（求值根属性），
+          之后才处理子元素里的 <xacro:arg>，此时 arg 默认值还没注册，
+          裸跑必然报 Undefined substitution argument。
+    实测三种写法（Jazzy / xacro 2.1.x）：
+      name="$(arg n)" + <xacro:arg default>   -> 裸跑报错，传参可用
+      name="$(arg n)" 无声明                  -> 裸跑报错，传参可用
+      name="lit"      + <xacro:arg default>   -> 裸跑正常，arg 可用于子元素
+    所以这里根名写死，把「一份模型变多种机器人」交给尺寸参数实现。
+  -->
+
+  <!-- ========== 1. 可传参数（命令行 k:=v 覆盖 default） ========== -->
+  <xacro:arg name="wheel_radius" default="0.065"/>
+  <xacro:arg name="wheel_gap"    default="0.17"/>
+  <xacro:arg name="arm_len1"     default="0.22"/>
+  <xacro:arg name="arm_len2"     default="0.18"/>
+
+  <!-- ========== 2. 派生尺寸（property 只在展开期求值，不进 URDF） ========== -->
+  <xacro:property name="wheel_radius" value="$(arg wheel_radius)"/>
+  <xacro:property name="wheel_gap"    value="$(arg wheel_gap)"/>
+  <xacro:property name="wheel_width"  value="0.04"/>
+  <xacro:property name="arm_len1"     value="$(arg arm_len1)"/>
+  <xacro:property name="arm_len2"     value="$(arg arm_len2)"/>
+  <xacro:property name="body_x"       value="0.36"/>
+  <xacro:property name="body_y"       value="0.30"/>
+  <xacro:property name="body_z"       value="0.12"/>
+
+  <!-- 颜色集中定义：改一处，全模型同步 -->
+  <material name="body_blue"><color rgba="0.16 0.42 0.72 1"/></material>
+  <material name="tire_black"><color rgba="0.12 0.13 0.15 1"/></material>
+  <material name="hub_gray"><color rgba="0.72 0.75 0.78 1"/></material>
+  <material name="lidar_red"><color rgba="0.85 0.24 0.18 1"/></material>
+  <material name="cam_green"><color rgba="0.15 0.66 0.42 1"/></material>
+  <material name="arm_orange"><color rgba="0.96 0.62 0.16 1"/></material>
+  <material name="arm_steel"><color rgba="0.78 0.81 0.85 1"/></material>
+
+  <!-- ========== 3. 轮子宏：左右轮只差一个 ±y 偏移 ========== -->
+  <xacro:macro name="drive_wheel" params="side y_sign">
+    <link name="wheel_${side}">
+      <visual>
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+        <material name="tire_black"/>
+      </visual>
+      <visual>
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="${wheel_radius * 0.43}" length="${wheel_width + 0.002}"/></geometry>
+        <material name="hub_gray"/>
+      </visual>
+      <collision>
+        <origin rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="${wheel_radius}" length="${wheel_width}"/></geometry>
+      </collision>
+      <inertial>
+        <mass value="0.4"/>
+        <inertia ixx="${0.4 * wheel_radius * wheel_radius / 2}"
+                 iyy="${0.4 * wheel_radius * wheel_radius / 2}"
+                 izz="${0.4 * wheel_radius * wheel_radius / 2}"
+                 ixy="0" ixz="0" iyz="0"/>
+      </inertial>
+    </link>
+    <joint name="wheel_${side}_joint" type="continuous">
+      <parent link="base_link"/>
+      <child link="wheel_${side}"/>
+      <origin xyz="0 ${y_sign * wheel_gap} 0.02"/>
+      <axis xyz="0 1 0"/>
+      <limit effort="20" velocity="10"/>
+    </joint>
+  </xacro:macro>
+
+  <!-- ========== 4. 车体 ========== -->
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.09"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+      <material name="body_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.09"/>
+      <geometry><box size="${body_x} ${body_y} ${body_z}"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="3.0"/>
+      <inertia ixx="0.03" iyy="0.04" izz="0.05" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.05"/>
+  </joint>
+
+  <xacro:drive_wheel side="left"  y_sign="1"/>
+  <xacro:drive_wheel side="right" y_sign="-1"/>
+
+  <!-- 万向轮 -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="0.028"/></geometry>
+      <material name="hub_gray"/>
+    </visual>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="0.14 0 0.005"/>
+  </joint>
+
+  <!-- LiDAR：★ 验收用，tf2_echo base_link laser_link 必须打出 -0.040 0.000 0.150 -->
+  <link name="laser_link">
+    <visual>
+      <origin xyz="0 0 0.035"/>
+      <geometry><cylinder radius="0.045" length="0.05"/></geometry>
+      <material name="lidar_red"/>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="-0.04 0 0.15"/>
+  </joint>
+
+  <!-- 相机 -->
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.04 0.09 0.04"/></geometry>
+      <material name="cam_green"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.185 0 0.13"/>
+  </joint>
+
+  <!-- 二连杆机械臂 -->
+  <link name="arm_base">
+    <visual>
+      <origin xyz="0 0 0.02"/>
+      <geometry><cylinder radius="0.05" length="0.04"/></geometry>
+      <material name="arm_steel"/>
+    </visual>
+  </link>
+  <joint name="arm_base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_base"/>
+    <origin xyz="0.06 0 0.15"/>
+  </joint>
+
+  <link name="arm_link1">
+    <visual>
+      <origin xyz="0 0 ${arm_len1 / 2}"/>
+      <geometry><cylinder radius="0.028" length="${arm_len1}"/></geometry>
+      <material name="arm_orange"/>
+    </visual>
+  </link>
+  <joint name="arm_joint1" type="revolute">
+    <parent link="arm_base"/>
+    <child link="arm_link1"/>
+    <origin xyz="0 0 0.04"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.8" upper="1.8" effort="20" velocity="2.0"/>
+  </joint>
+
+  <link name="arm_link2">
+    <visual>
+      <origin xyz="0 0 ${arm_len2 / 2}"/>
+      <geometry><cylinder radius="0.022" length="${arm_len2}"/></geometry>
+      <material name="arm_steel"/>
+    </visual>
+  </link>
+  <joint name="arm_joint2" type="revolute">
+    <parent link="arm_link1"/>
+    <child link="arm_link2"/>
+    <origin xyz="0 0 ${arm_len1}"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.2" upper="2.2" effort="20" velocity="2.0"/>
+  </joint>
+
+  <link name="gripper_base">
+    <visual>
+      <geometry><box size="0.05 0.09 0.03"/></geometry>
+      <material name="arm_orange"/>
+    </visual>
+  </link>
+  <joint name="gripper_joint" type="fixed">
+    <parent link="arm_link2"/>
+    <child link="gripper_base"/>
+    <origin xyz="0 0 ${arm_len2 + 0.01}"/>
+  </joint>
+
+  <!-- 夹爪宏：左右手指镜像 -->
+  <xacro:macro name="finger" params="side y_sign">
+    <link name="gripper_${side}">
+      <visual>
+        <geometry><box size="0.02 0.012 0.07"/></geometry>
+        <material name="tire_black"/>
+      </visual>
+    </link>
+    <joint name="gripper_${side}_joint" type="prismatic">
+      <parent link="gripper_base"/>
+      <child link="gripper_${side}"/>
+      <origin xyz="0 ${y_sign * 0.03} 0.04"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="0" upper="0.03" effort="10" velocity="0.1"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:finger side="left"  y_sign="1"/>
+  <xacro:finger side="right" y_sign="-1"/>
+
+</robot>

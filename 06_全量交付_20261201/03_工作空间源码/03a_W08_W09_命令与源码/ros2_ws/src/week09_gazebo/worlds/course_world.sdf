@@ -1,0 +1,131 @@
+<?xml version="1.0"?>
+<!--
+  第09周 教学演示世界：Gazebo 世界 / 模型 / 与 ROS 2 桥接
+  ------------------------------------------------------------
+  设计要点（每一处都对应课堂知识点）：
+  1. <physics> 1ms 步长 —— 世界物理属性
+  2. 三种模型来源：
+       · ground / shelf  静态模型（static=true，不参与动力学）
+       · box_red / box_green / box_blue  动态模型，初始 z=2.2/2.8/3.4 自由落体
+  3. gz-sim-pose-publisher-system —— 把每个模型位姿发布成 /model/<name>/pose
+     （gz.msgs.Pose_V），这是 ros_gz_bridge 能桥到 ROS 2 的原始话题
+  4. 颜色用 <material><ambient/diffuse>，RViz 侧由 marker 复现同样颜色
+-->
+<sdf version="1.9">
+  <world name="course_world">
+
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+
+    <!--
+      位姿来源说明：SceneBroadcaster 会自动发布
+        /world/course_world/pose/info          全部实体位姿
+        /world/course_world/dynamic_pose/info  仅动态模型位姿  <-- 本节课用这个
+      消息类型 gz.msgs.Pose_V，可被 ros_gz_bridge 桥成 tf2_msgs/TFMessage。
+      （gz-sim-pose-publisher-system 只能挂在 model 上，挂 world 会报错，此处不用）
+    -->
+
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.9 0.9 0.9 1</diffuse>
+      <specular>0.2 0.2 0.2 1</specular>
+      <direction>-0.5 0.1 -0.9</direction>
+    </light>
+
+    <!-- 静态模型 1：地面 -->
+    <model name="ground">
+      <static>true</static>
+      <link name="link">
+        <collision name="c">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="v">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material>
+            <ambient>0.32 0.34 0.38 1</ambient>
+            <diffuse>0.42 0.44 0.48 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 静态模型 2：货架（教 static 与 dynamic 的区别） -->
+    <model name="shelf">
+      <static>true</static>
+      <pose>-1.6 0 0 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.12 1.6 1.4</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.12 1.6 1.4</size></box></geometry>
+          <material>
+            <ambient>0.55 0.42 0.24 1</ambient>
+            <diffuse>0.68 0.52 0.30 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- 动态模型：三个箱子自由落体，z 不同 -> 落地时间不同，便于观察 -->
+    <model name="box_red">
+      <pose>0 0 2.2 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.35 0.35 0.35</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.35 0.35 0.35</size></box></geometry>
+          <material>
+            <ambient>0.72 0.16 0.16 1</ambient>
+            <diffuse>0.85 0.22 0.22 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box_green">
+      <pose>0.75 0 2.8 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.35 0.35 0.35</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.35 0.35 0.35</size></box></geometry>
+          <material>
+            <ambient>0.16 0.62 0.28 1</ambient>
+            <diffuse>0.22 0.78 0.36 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="box_blue">
+      <pose>1.5 0 3.4 0 0 0</pose>
+      <link name="link">
+        <inertial>
+          <mass>1.0</mass>
+          <inertia><ixx>0.02</ixx><iyy>0.02</iyy><izz>0.02</izz><ixy>0</ixy><ixz>0</ixz><iyz>0</iyz></inertia>
+        </inertial>
+        <collision name="c"><geometry><box><size>0.35 0.35 0.35</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.35 0.35 0.35</size></box></geometry>
+          <material>
+            <ambient>0.18 0.36 0.78 1</ambient>
+            <diffuse>0.26 0.48 0.92 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+  </world>
+</sdf>

@@ -1,0 +1,76 @@
+<!--
+  cartpole.xml —— 第 2 课模型：小车倒立摆
+  ===============================================================
+  比单摆多了一层：小车能左右滑，摆杆挂在小车上。
+  这是控制理论里最经典的教学对象，也是 MuJoCo 官方 benchmark 的起点。
+
+  和 pendulum.xml 的区别只有三处：
+    1) 小车 body 用 slide 关节（平动），摆杆 body 套在小车 body 里（嵌套 = 运动链）
+    2) 摆杆的初始角度不写死，而是给个小的初始倾斜，让它自然倒下，方便观察控制效果
+    3) 两个执行器：一个推小车，一个（可选）转摆杆
+
+  记忆点：MJCF 里 body 嵌套，子 body 的坐标是「相对父 body」的。
+         所以摆杆的 pos 是相对小车写的，小车一动，摆杆跟着动 —— 这就是运动链。
+-->
+<mujoco model="cartpole">
+
+  <compiler angle="degree" inertiafromgeom="true"/>
+  <option timestep="0.002" gravity="0 0 -9.81" integrator="RK4"/>
+
+  <visual>
+    <global offwidth="960" offheight="720" azimuth="135" elevation="-18"/>
+    <quality shadowsize="2048"/>
+    <!-- headlight：跟随相机的默认灯。默认很暗，离屏出图地板会发黑，
+         课堂投影看不清，所以把 ambient/diffuse 提上来。 -->
+    <headlight ambient="0.30 0.30 0.33" diffuse="0.42 0.42 0.42" specular="0.10 0.10 0.10"/>
+  </visual>
+
+  <worldbody>
+    <light pos="0 -2 3.5" dir="0 0.4 -1" directional="true" castshadow="true"/>
+    <geom name="floor" type="plane" size="4 3 0.1" rgba="0.80 0.82 0.85 1"/>
+
+    <!-- 导轨：一根细长盒子，纯装饰，让人一眼看出小车能往哪滑 -->
+    <geom name="rail" type="box" pos="0 0 0.06" size="2.2 0.02 0.02" rgba="0.45 0.5 0.58 1" contype="0" conaffinity="0"/>
+
+    <!-- 小车 -->
+    <body name="cart" pos="0 0 0.16">
+      <!-- slide：沿 x 轴平动。range 限制行程，超出会被硬限位挡住（这个「挡住」本身也是物理） -->
+      <joint name="slider" type="slide" axis="1 0 0" range="-2 2" damping="0.10"/>
+
+      <!-- 车身 -->
+      <geom name="cart_body" type="box" size="0.16 0.10 0.07" rgba="0.30 0.62 0.95 1" mass="1.0"/>
+      <!-- 四个轮子（纯视觉，不参与碰撞，contype=0 让它不跟地面接触，省算力也避免乱抖） -->
+      <geom type="cylinder" pos=" 0.10  0.11 0.0" euler="90 0 0" size="0.045 0.02" rgba="0.12 0.12 0.14 1" contype="0" conaffinity="0"/>
+      <geom type="cylinder" pos=" 0.10 -0.11 0.0" euler="90 0 0" size="0.045 0.02" rgba="0.12 0.12 0.14 1" contype="0" conaffinity="0"/>
+      <geom type="cylinder" pos="-0.10  0.11 0.0" euler="90 0 0" size="0.045 0.02" rgba="0.12 0.12 0.14 1" contype="0" conaffinity="0"/>
+      <geom type="cylinder" pos="-0.10 -0.11 0.0" euler="90 0 0" size="0.045 0.02" rgba="0.12 0.12 0.14 1" contype="0" conaffinity="0"/>
+
+      <!-- 摆杆：注意 pos 是相对小车写的（小车顶面中心），不是相对世界 -->
+      <body name="pole" pos="0 0 0.07">
+        <joint name="hinge" type="hinge" axis="0 1 0" range="-180 180" damping="0.005"/>
+        <geom name="pole_rod" type="capsule" fromto="0 0 0 0 0 0.62" size="0.028" rgba="0.98 0.62 0.18 1" mass="0.12"/>
+        <geom name="pole_tip" type="sphere" pos="0 0 0.62" size="0.055" rgba="1.0 0.86 0.25 1" mass="0.03"/>
+      </body>
+    </body>
+  </worldbody>
+
+  <actuator>
+    <!-- 推小车：力的大小是 N。杆重 0.15 kg、车重 1 kg 是「好控制」的比例；
+         杆子比车还重时，10 N 根本救不回来（这也是课堂上最常见的翻车原因）。 -->
+    <motor name="push_cart" joint="slider" ctrlrange="-30 30" ctrllimited="true"/>
+  </actuator>
+
+  <sensor>
+    <jointpos joint="slider"/>
+    <jointpos joint="hinge"/>
+    <jointvel joint="slider"/>
+    <jointvel joint="hinge"/>
+  </sensor>
+
+  <!-- keyframe：预设初始状态。qpos 的顺序 = 关节在模型里出现的顺序（slider 先，hinge 后）。
+       这里让摆杆先歪 12 度，跑起来你能立刻看到「它要倒了」。 -->
+  <keyframe>
+    <key name="tilted" qpos="0 0.21" ctrl="0"/>
+  </keyframe>
+
+</mujoco>

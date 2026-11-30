@@ -1,0 +1,61 @@
+# bridge.yaml —— ros_gz_bridge 的「翻译对照表」
+# ===========================================================================
+# Gazebo 和 ROS 2 是两个独立进程，中间靠 ros_gz_bridge 转译。
+# 这个文件就是在告诉 bridge：**哪条话题、什么类型、往哪个方向翻**。
+#
+# 四个字段缺一不可：
+#   ros_topic_name   ROS 2 侧的话题名（必须以 / 开头）
+#   gz_topic_name    Gazebo 侧的话题名（也必须以 / 开头，Gazebo 内部的绝对名）
+#   ros_type_name    ROS 2 消息类型
+#   gz_type_name     Gazebo 消息类型
+#   direction        GZ_TO_ROS（仿真→ROS）/ ROS_TO_GZ（ROS→仿真）/ BIDIRECTIONAL
+#
+# 最常见的三个错：
+#   1) 话题名少写开头的 /  → bridge 起来了但两边对不上，静默无数据
+#   2) 方向写反            → 发指令没反应（cmd_vel 写成 GZ_TO_ROS）
+#   3) gz 类型名写错       → 启动时报 "Unsupported types"
+# ===========================================================================
+
+# ---- 时钟：必须桥！否则 ROS 侧用 wall time，TF 和 odom 时间戳全对不上 ----
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+# ---- 速度指令：ROS → Gazebo（我们在 ROS 侧发 cmd_vel，让仿真里的车动）----
+- ros_topic_name: "/cmd_vel"
+  gz_topic_name: "/cmd_vel"
+  ros_type_name: "geometry_msgs/msg/Twist"
+  gz_type_name: "gz.msgs.Twist"
+  direction: ROS_TO_GZ
+
+# ---- 里程计：Gazebo → ROS（差速插件算出来的位姿，给导航/SLAM 用）----
+- ros_topic_name: "/odom"
+  gz_topic_name: "/odom"
+  ros_type_name: "nav_msgs/msg/Odometry"
+  gz_type_name: "gz.msgs.Odometry"
+  direction: GZ_TO_ROS
+
+# ---- 关节状态：给 robot_state_publisher / RViz 画模型用 ----
+- ros_topic_name: "/joint_states"
+  gz_topic_name: "/joint_states"
+  ros_type_name: "sensor_msgs/msg/JointState"
+  gz_type_name: "gz.msgs.Model"
+  direction: GZ_TO_ROS
+
+# ---- 车载相机：两边都叫 /camera/image（名字一致，桥最不容易出错）----
+# 两边名字不一样时，ros_topic_name 与 gz_topic_name 各写各的，bridge 会自动对上。
+# 图像是「单向」的：只有仿真 → ROS，没有反方向（ROS 不会往相机里塞画面）。
+- ros_topic_name: "/camera/image"
+  gz_topic_name: "/camera/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS
+
+# ---- 俯视摄像机：看全局用 ----
+- ros_topic_name: "/birdview/image"
+  gz_topic_name: "/birdview/image"
+  ros_type_name: "sensor_msgs/msg/Image"
+  gz_type_name: "gz.msgs.Image"
+  direction: GZ_TO_ROS

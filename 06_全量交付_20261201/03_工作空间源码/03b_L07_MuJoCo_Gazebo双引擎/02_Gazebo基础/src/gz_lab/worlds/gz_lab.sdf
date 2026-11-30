@@ -1,0 +1,145 @@
+<?xml version="1.0"?>
+<?xml-model href="http://sdformat.org/schemas/root.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  gz_lab.sdf —— Gazebo 实验场地（第 5 课）
+  ============================================================
+  这是「世界文件」。一个 SDF 世界 = 物理参数 + 光照 + 地面 + 一堆模型 + 一堆插件。
+
+  和 MuJoCo 的 MJCF 最大的区别：
+    · MJCF 是「一个文件描述整个场景」，Gazebo 是「世界文件 + 模型文件」分离，
+      模型可以 <include> 别人的、也可以用 model:// 引用模型库（就像网页引 CDN）。
+    · Gazebo 的功能靠「插件」挂上去（DiffDrive、传感器、物理引擎……），
+      MuJoCo 的很多功能是内置的。这是两种设计哲学，没有对错。
+
+  启动（服务器无界面）：
+      gz sim -s -r gz_lab.sdf ==headless-rendering
+  启动（有桌面要窗口）：
+      gz sim -r gz_lab.sdf
+-->
+<sdf version="1.9">
+  <world name="gz_lab">
+
+    <!-- ============ 物理引擎参数 ============ -->
+    <!-- max_step_size × real_time_factor ≈ 实际推进速度。1 ms 步长是移动机器人的常用值。 -->
+    <physics name="1ms" type="ignored">
+      <max_step_size>0.001</max_step_size>
+      <real_time_factor>1.0</real_time_factor>
+    </physics>
+
+    <!-- ============ 插件：系统级能力 ============ -->
+    <!-- 物理引擎：DART 在 Harmonic 里是默认之一，接触比 ODE 稳 -->
+    <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <!-- 用户指令（/world/<name>/create 等，ros_gz_sim create 就靠它） -->
+    <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
+    <!-- 场景广播：把模型/几何/变换广播出去，RViz 和 bridge 都靠它 -->
+    <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
+    <!-- 传感器系统：摄像头/雷达都靠它渲染。★★ 不写这一行，模型里的 <sensor> 会被
+         直接忽略 —— 不报错、不警告，就是「话题永远没有发布者」。
+         render_engine 选 ogre2（Harmonic 起只有 ogre2 可选，写 ogre1 会崩）。 -->
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors">
+      <render_engine>ogre2</render_engine>
+    </plugin>
+
+    <!-- ============ 光照与天空 ============ -->
+    <light type="directional" name="sun">
+      <cast_shadows>true</cast_shadows>
+      <pose>0 0 10 0 0 0</pose>
+      <diffuse>0.95 0.95 0.95 1</diffuse>
+      <specular>0.3 0.3 0.3 1</specular>
+      <direction>-0.4 0.3 -0.9</direction>
+    </light>
+
+    <!-- ============ 地面 ============ -->
+    <model name="ground_plane">
+      <static>true</static>
+      <link name="link">
+        <collision name="collision">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+        </collision>
+        <visual name="visual">
+          <geometry><plane><normal>0 0 1</normal><size>20 20</size></plane></geometry>
+          <material>
+            <ambient>0.32 0.35 0.40 1</ambient>
+            <diffuse>0.32 0.35 0.40 1</diffuse>
+          </material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ============ 三个障碍物（和 MuJoCo 的 diffcar.xml 位置一一对应） ============ -->
+    <!-- 这个「位置一致」很重要：第 7 课要做双引擎对照，场景不对齐就比不出东西。 -->
+    <model name="obs1">
+      <static>true</static>
+      <pose>1.2 0.9 0.25 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.5 0.5 0.5</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.5 0.5 0.5</size></box></geometry>
+          <material><ambient>0.85 0.32 0.30 1</ambient><diffuse>0.85 0.32 0.30 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obs2">
+      <static>true</static>
+      <pose>-1.1 1.3 0.3 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><cylinder><radius>0.22</radius><length>0.6</length></cylinder></geometry></collision>
+        <visual name="v">
+          <geometry><cylinder><radius>0.22</radius><length>0.6</length></cylinder></geometry>
+          <material><ambient>0.95 0.72 0.22 1</ambient><diffuse>0.95 0.72 0.22 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <model name="obs3">
+      <static>true</static>
+      <pose>0.2 -1.4 0.2 0 0 0</pose>
+      <link name="link">
+        <collision name="c"><geometry><box><size>0.8 0.3 0.4</size></box></geometry></collision>
+        <visual name="v">
+          <geometry><box><size>0.8 0.3 0.4</size></box></geometry>
+          <material><ambient>0.35 0.72 0.55 1</ambient><diffuse>0.35 0.72 0.55 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ============ 地面标线：画两条参考线，方便肉眼判断车有没有跑偏 ============ -->
+    <model name="start_line">
+      <static>true</static>
+      <pose>0 0 0.002 0 0 0</pose>
+      <link name="link">
+        <visual name="v">
+          <geometry><box><size>0.02 2.0 0.002</size></box></geometry>
+          <material><ambient>0.9 0.9 0.95 1</ambient><diffuse>0.9 0.9 0.95 1</diffuse></material>
+        </visual>
+      </link>
+    </model>
+
+    <!-- ============ 俯视摄像机：给「看全局」用的第三只眼 ============ -->
+    <!-- 为什么世界里也要放一个相机？
+         车上的相机只能看到「眼前 30 厘米」，看不出自己跑偏没有。
+         加一个挂在 3.2 m 高、镜头朝下的固定相机，就能一眼看到整条地面标线，
+         这正是后面调圆半径、检查打滑时最需要的那张图。
+         pose 的第六个数是 pitch（绕 y 轴）：+1.5 rad ≈ 86°，x 轴被压向 -z，
+         于是「镜头朝正下方」。写 0 就是平视，只能拍到天空。 -->
+    <model name="bird_cam">
+      <static>true</static>
+      <pose>0 0 3.2 0 1.5 0</pose>
+      <link name="link">
+        <sensor name="bird" type="camera">
+          <always_on>1</always_on>
+          <visualize>false</visualize>
+          <topic>/birdview/image</topic>
+          <update_rate>15</update_rate>
+          <camera>
+            <horizontal_fov>1.4</horizontal_fov>
+            <image><width>800</width><height>800</height></image>
+            <clip><near>0.1</near><far>100</far></clip>
+          </camera>
+        </sensor>
+      </link>
+    </model>
+
+  </world>
+</sdf>

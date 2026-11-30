@@ -1,0 +1,777 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>工作空间逐文件讲解 · ROS2 第 7–8 章（新手版）</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2b3440;
+--tx:#e6edf3;--tx2:#9aa7b4;--ac:#3fb950;--ac2:#58a6ff;--warn:#d29922;--err:#f85149}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif;line-height:1.65}
+a{color:var(--ac2);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{max-width:1500px;margin:0 auto;padding:0 22px 70px}
+header{position:sticky;top:0;z-index:50;background:rgba(13,17,23,.94);backdrop-filter:blur(10px);
+border-bottom:1px solid var(--line);padding:14px 0}
+.hd{max-width:1500px;margin:0 auto;padding:0 22px;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.logo{font-size:20px;font-weight:700;letter-spacing:.5px}.logo b{color:var(--ac)}
+.hd nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.hd nav a{padding:6px 13px;border-radius:7px;background:var(--panel);border:1px solid var(--line);
+font-size:13.5px;color:var(--tx2);transition:.15s}
+.hd nav a:hover{border-color:var(--ac2);color:var(--ac2);text-decoration:none}
+.hd nav a.on{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:600}
+.hero{padding:34px 0 22px;border-bottom:1px solid var(--line);margin-bottom:26px}
+.hero h1{font-size:30px;margin-bottom:9px;letter-spacing:-.3px}
+.hero p{color:var(--tx2);max-width:1050px;font-size:15px}
+.tags{margin-top:15px;display:flex;gap:8px;flex-wrap:wrap}
+.tag{padding:4px 11px;border-radius:20px;font-size:12.5px;border:1px solid var(--line);background:var(--panel);color:var(--tx2)}
+.tag.ok{color:var(--ac);border-color:#1d572a}.tag.n2{color:var(--ac2);border-color:#1f4b7a}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px;margin:22px 0 30px}
+.st{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:15px 17px}
+.st b{display:block;font-size:26px;color:var(--ac);line-height:1.25}.st span{font-size:12.5px;color:var(--tx2)}
+section{margin-bottom:44px;scroll-margin-top:80px}
+.sh{display:flex;align-items:baseline;gap:12px;margin-bottom:8px;flex-wrap:wrap}
+.sh h2{font-size:21px}.sh .num{font-size:12px;color:var(--ac2);border:1px solid #1f4b7a;padding:2px 9px;border-radius:5px;font-weight:600}
+.sh p{color:var(--tx2);font-size:14px;margin-bottom:16px;max-width:1050px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:17px 18px;transition:.18s}
+.card:hover{border-color:var(--ac2)}
+.g2{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(420px,1fr))}
+.g3{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
+.card h3{font-size:15px;margin-bottom:7px}.card p,.card li{font-size:13px;color:var(--tx2)}
+.card ul{padding-left:18px}.card li{margin-bottom:5px}
+.note{background:var(--panel2);border-left:3px solid var(--warn);padding:12px 16px;border-radius:0 8px 8px 0;
+font-size:13.5px;color:var(--tx2);margin:14px 0}
+.note.ok{border-left-color:var(--ac)}.note.err{border-left-color:var(--err)}.note b{color:var(--tx)}
+code{background:#0b0f14;border:1px solid var(--line);padding:1px 6px;border-radius:4px;
+font-family:Consolas,"Courier New",monospace;font-size:12.5px;color:#79c0ff}
+pre{background:#0b0f14;border:1px solid var(--line);border-radius:9px;padding:14px 16px;overflow:auto;
+font-size:12.5px;color:#c9d1d9;margin:12px 0;line-height:1.7}
+table{width:100%;border-collapse:collapse;font-size:13.5px;margin:12px 0}
+th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+th{background:var(--panel2);color:var(--tx);font-weight:600}td{color:var(--tx2)}td b{color:var(--tx)}
+.filters{position:sticky;top:64px;z-index:40;background:rgba(13,17,23,.96);backdrop-filter:blur(8px);
+border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:16px 0 22px;
+display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.filters input{flex:1;min-width:220px;background:#0b0f14;border:1px solid var(--line);color:var(--tx);
+border-radius:7px;padding:9px 12px;font-size:13.5px;outline:none}
+.filters input:focus{border-color:var(--ac2)}
+.fbtn{padding:6px 12px;border-radius:7px;border:1px solid var(--line);background:var(--panel);
+color:var(--tx2);font-size:12.5px;cursor:pointer;transition:.15s}
+.fbtn:hover{border-color:var(--ac2);color:var(--ac2)}
+.fbtn.on{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:700}
+.fcount{font-size:12.5px;color:var(--tx2);white-space:nowrap}
+.grp{margin:22px 0 10px;display:flex;align-items:center;gap:10px}
+.grp h3{font-size:15px;color:var(--ac)}.grp .bar{flex:1;height:1px;background:var(--line)}
+.fclist{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(480px,1fr))}
+.fc{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;transition:.15s}
+.fc:hover{border-color:#3d5065}.fc.hide{display:none}
+.fh{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin-bottom:8px}
+.fh .idx{font-size:11px;color:#06121f;background:var(--ac2);border-radius:4px;padding:1px 6px;font-weight:700}
+.fh .path{font-family:Consolas,monospace;font-size:12.5px;color:#79c0ff;word-break:break-all}
+.fh .kind{font-size:11px;color:var(--tx2);border:1px solid var(--line);border-radius:4px;padding:1px 7px}
+.fh .lv{margin-left:auto;font-size:12px;padding:1px 8px;border-radius:10px;white-space:nowrap}
+.fh .l1{color:var(--ac);border:1px solid #1d572a}.fh .l2{color:var(--warn);border:1px solid #6b4c13}
+.fh .l3{color:var(--err);border:1px solid #6b2020}
+.fc .role{font-size:13.5px;color:var(--tx);margin-bottom:9px}
+.fields{display:grid;gap:6px}
+.f{display:grid;grid-template-columns:96px 1fr;gap:9px;font-size:12.5px;line-height:1.6}
+.f b{color:var(--tx2);font-weight:600}.f span{color:var(--tx2)}
+.f.warn span{color:#e3a99f}
+.chap{margin:34px 0 6px;padding:11px 15px;border-left:3px solid var(--ac);background:var(--panel2);
+border-radius:0 8px 8px 0;font-size:16px;font-weight:700}
+footer{border-top:1px solid var(--line);padding-top:20px;color:var(--tx2);font-size:12.5px}
+@media(max-width:700px){.f{grid-template-columns:1fr}.fclist{grid-template-columns:1fr}}
+@media print{header,.filters{display:none}body{background:#fff;color:#000}.fc,.card{break-inside:avoid;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="logo">ROS2 <b>工作空间</b> · 逐文件讲解</div>
+  <nav>
+    <a href="index.html">成果大屏</a>
+    <a href="roadmap.html">下一步学什么</a>
+    <a href="astar_demo.html">A* 演示</a>
+    <a class="on" href="workspace_guide.html">逐文件讲解</a>
+  </nav>
+</div></header>
+<div class="wrap">
+  <div class="hero">
+    <h1>把工作空间里每个文件讲清楚</h1>
+    <p>给觉得难的同学看的逐文件手册。不讲空话，每个文件回答四个问题：<b>它干什么、为什么要有它、什么时候改它、改错了会出现什么现象</b>。全部内容对着课程包里的真实文件写，不是通用教程。</p>
+    <div class="tags">
+      <span class="tag ok">L07 双引擎 28 个文件</span>
+      <span class="tag n2">L08 建图导航 35 个文件</span>
+      <span class="tag">★ 看懂 18 · ★★ 会改 28 · ★★★ 小心 17</span>
+      <span class="tag">可搜索 · 可按章节/难度筛选 · 可打印</span>
+    </div>
+  </div>
+
+  <div class="stats">
+    <div class="st"><b>63</b><span>逐文件讲解条目</span></div>
+    <div class="st"><b>2</b><span>工作空间（mj_gz_ws / slam_nav_ws）</span></div>
+    <div class="st"><b>18</b><span>文件类型（sh / py / xml / yaml / sdf…）</span></div>
+    <div class="st"><b>53</b><span>典型故障症状对照</span></div>
+  </div>
+
+  <section id="mind">
+    <div class="sh"><span class="num">01</span><h2>先建心智模型：工作空间到底是什么</h2></div>
+    <p>代码放进压缩包不等于能跑。ROS 2 有一套固定的『仓库 → 货架 → 取货』流程，先弄懂这张图，后面 63 个文件就都有位置了。</p>
+    <pre>src/            源代码仓库（你改的代码都在这里）
+ ├─ package.xml    包的身份证：我叫什么、我依赖谁
+ ├─ CMakeLists.txt 装箱单：哪些目录要搬到货架上
+ └─ 代码 / 世界 / 模型 / 参数 / launch
+        │  colcon build --symlink-install
+        ▼
+build/         编译中间产物（不用管，删了能重编）
+install/       货架：launch 只从这里取文件 ★
+log/           编译日志（出问题时翻这里）
+        │  source install/setup.bash
+        ▼
+ros2 launch / ros2 run   ← 此时才能找到包</pre>
+    <div class="note err"><b>新手第一坑：</b>不 <code>source install/setup.bash</code> 就 <code>ros2 launch</code>，报「包找不到」。这不是代码错，是终端不知道货架在哪。<b>每个新终端都要 source 一次。</b></div>
+    <div class="g3">
+      <div class="card"><h3>package.xml = 点菜单</h3><p>colcon 按它备料。漏写依赖不会编译时报错，而是在运行时才「找不到包」，而且错误信息经常指向别处。</p></div>
+      <div class="card"><h3>CMakeLists.txt = 装箱单</h3><p>决定哪些目录被装进 <code>install/share/</code>。launch 里的 <code>get_package_share_directory()</code> 只认这里的副本。</p></div>
+      <div class="card"><h3>launch.py = 乐队指挥</h3><p>谁先启动、谁延时几秒、传什么参数全由它决定。第 8 章很多玄学故障，根因就是启动顺序错了。</p></div>
+    </div>
+  </section>
+
+  <section id="order">
+    <div class="sh"><span class="num">02</span><h2>给新手的 7 步学习顺序</h2></div>
+    <p>别一上来就啃 launch。按这个顺序走，每一步都能看到确定的结果，卡住了也知道该回头看哪个文件。</p>
+    <div class="g2">
+      <div class="card"><h3>① 先读两张地图</h3><ul><li>L07 <code>pkg/README.md</code>：目录树 + 三版本对照 + 8 个坑</li><li>L08 <code>pkg/README.md</code>：启动时序 + 4 个关键点 + 18 条踩坑</li></ul></div>
+      <div class="card"><h3>② 跑两个 00_ 脚本</h3><ul><li><code>00_install_deps.sh</code> 装依赖</li><li><code>00_setup_workspace.sh</code> 建空间并编译</li><li>看到 <code>1 package finished</code> 才算过</li></ul></div>
+      <div class="card"><h3>③ source 并验证</h3><ul><li><code>source /opt/ros/&lt;distro&gt;/setup.bash</code></li><li><code>source ~/mj_gz_ws/install/setup.bash</code></li><li><code>ros2 pkg prefix gz_lab</code> 有路径就对了</li></ul></div>
+      <div class="card"><h3>④ MuJoCo：先出图再调控制</h3><ul><li><code>01_hello_sim.py</code> 跑通最小闭环</li><li><code>03_render_png.py</code> 无桌面出图</li><li>再看 <code>04_cartpole_balance.py</code> 的 PD</li></ul></div>
+      <div class="card"><h3>⑤ Gazebo：先看桥，再看司机</h3><ul><li><code>bridge.yaml</code> 搞懂五字段和方向</li><li><code>gz_lab.launch.py</code> 看四步时序</li><li><code>drive_node.py</code> 才是发速度的</li></ul></div>
+      <div class="card"><h3>⑥ L08：建图四步</h3><ul><li><code>01_build_map.sh</code> → <code>02_watch_map.sh</code></li><li><code>03_save_map.sh</code> 出 pgm + yaml</li><li>地图长成扇子就读 <code>odom_tf.py</code></li></ul></div>
+      <div class="card"><h3>⑦ 再进导航</h3><ul><li>先读 <code>nav_demo.launch.py</code> 的时序注释</li><li>理解 6s 初始位姿 / 10s Nav2 的死锁</li><li>最后 <code>06_plots.py</code> 看量化结果</li></ul></div>
+      <div class="card"><h3>⑧ 出问题时</h3><ul><li>先按第 04 节「症状速查」找对应文件</li><li>再跑 <code>02_watch_map.sh</code> 四步体检</li><li>不要凭感觉改参数，一次只改一个</li></ul></div>
+    </div>
+  </section>
+
+  <section id="files">
+    <div class="sh"><span class="num">03</span><h2>全部文件逐条讲解</h2><p>点搜索框输入文件名或 symptoms，可按章节与难度筛选。难度：★ 看懂即可 / ★★ 会改参数 / ★★★ 动它要小心。</p></div>
+    <div class="filters">
+      <input id="q" type="search" placeholder="搜索文件名、作用、故障现象…… 例：transient_local / base_footprint / 放射状">
+      <button class="fbtn on" data-f="ch" data-v="all">全部章节</button>
+      <button class="fbtn" data-f="ch" data-v="L07">L07 双引擎</button>
+      <button class="fbtn" data-f="ch" data-v="L08">L08 建图导航</button>
+      <span style="color:var(--line)">|</span>
+      <button class="fbtn on" data-f="lv" data-v="all">全部难度</button>
+      <button class="fbtn" data-f="lv" data-v="★">★</button>
+      <button class="fbtn" data-f="lv" data-v="★★">★★</button>
+      <button class="fbtn" data-f="lv" data-v="★★★">★★★</button>
+      <span class="fcount" id="cnt">显示 63 / 63</span>
+    </div>
+    <div class="chap">L07 · MuJoCo × Gazebo 双引擎（28 个文件）</div>
+        <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 起步四件套 pkg/00_install_deps.sh shell 脚本 认 ubuntu 版本 → 推出 ros 发行版 → 打印 apt 命令 → 建 mujoco 专用 venv 两个引擎的包名换过名字：22.04 叫 ros-ign-*，24.04 起叫 ros-gz-*。脚本替你探测，不用背版本表。类比：开学先发书单，不让你自己猜买哪本。 第一次装机；换 ubuntu 版本后 跳过它 → gz: command not found / colcon: command not found / modulenotfounderror: mujoco">
+      <div class="fh"><span class="idx">01</span><span class="path">pkg/00_install_deps.sh</span><span class="kind">Shell 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">认 Ubuntu 版本 → 推出 ROS 发行版 → 打印 apt 命令 → 建 MuJoCo 专用 venv</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>两个引擎的包名换过名字：22.04 叫 ros-ign-*，24.04 起叫 ros-gz-*。脚本替你探测，不用背版本表。类比：开学先发书单，不让你自己猜买哪本。</span></div>
+        <div class="f"><b>什么时候改</b><span>第一次装机；换 Ubuntu 版本后</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>跳过它 → gz: command not found / colcon: command not found / ModuleNotFoundError: mujoco</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 起步四件套 pkg/00_setup_workspace.sh shell 脚本 自动建 ~/mj_gz_ws/src、拷入代码、source ros、colcon build 学生最常死在三处：建在哪、中文路径、忘 source。脚本一次包办。类比：它替你把教室摆好、桌椅对齐、灯打开。 想换工作空间位置时（改第 26 行 ws）；改完 c++ 代码后重编 0 packages found = 包没进 src；找不到包 = 忘了 source install/setup.bash">
+      <div class="fh"><span class="idx">02</span><span class="path">pkg/00_setup_workspace.sh</span><span class="kind">Shell 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">自动建 ~/mj_gz_ws/src、拷入代码、source ROS、colcon build</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>学生最常死在三处：建在哪、中文路径、忘 source。脚本一次包办。类比：它替你把教室摆好、桌椅对齐、灯打开。</span></div>
+        <div class="f"><b>什么时候改</b><span>想换工作空间位置时（改第 26 行 WS）；改完 C++ 代码后重编</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>0 packages found = 包没进 src；找不到包 = 忘了 source install/setup.bash</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 起步四件套 pkg/02_run_all.sh shell 脚本 一键跑完 mujoco 四张渲染图 + 两组控制实验 + gazebo 两张相机图 课堂演示用。学生问的不是某一步不会，而是不知道串起来什么样。类比：老师按一下就开始整场演出。 只想跑一半时（参数 mj / gz）；改输出目录时 无桌面时 gazebo 相机不渲染 → 加 gui:=false，launch 会自动补 --headless-rendering">
+      <div class="fh"><span class="idx">03</span><span class="path">pkg/02_run_all.sh</span><span class="kind">Shell 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">一键跑完 MuJoCo 四张渲染图 + 两组控制实验 + Gazebo 两张相机图</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>课堂演示用。学生问的不是某一步不会，而是不知道串起来什么样。类比：老师按一下就开始整场演出。</span></div>
+        <div class="f"><b>什么时候改</b><span>只想跑一半时（参数 mj / gz）；改输出目录时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>无桌面时 Gazebo 相机不渲染 → 加 gui:=false，launch 会自动补 --headless-rendering</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 起步四件套 pkg/readme.md 说明文档 整包地图：目录树、三分钟启动、三版本对照表、实测数据、8 个已踩坑 先读它再看代码，能省掉一半『这文件干嘛的』疑问。类比：实验室门口的平面图。 不改。遇到新坑时追加到第六节 不看它直接跑 → 漏 source、漏装依赖、反复踩已记录的坑">
+      <div class="fh"><span class="idx">04</span><span class="path">pkg/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">整包地图：目录树、三分钟启动、三版本对照表、实测数据、8 个已踩坑</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>先读它再看代码，能省掉一半『这文件干嘛的』疑问。类比：实验室门口的平面图。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改。遇到新坑时追加到第六节</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>不看它直接跑 → 漏 source、漏装依赖、反复踩已记录的坑</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/requirements.txt 依赖清单 mujoco 侧四个 python 包：mujoco / numpy / matplotlib / pillow 纯 python 部分不走 colcon，靠 pip 装。类比：这一桌只要四样调料，不用开火。 要加新绘图库时 pip 装不上 → 换清华镜像；不要污染系统 python，用 ~/mjvenv">
+      <div class="fh"><span class="idx">05</span><span class="path">pkg/01_MuJoCo基础/requirements.txt</span><span class="kind">依赖清单</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">MuJoCo 侧四个 Python 包：mujoco / numpy / matplotlib / pillow</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>纯 Python 部分不走 colcon，靠 pip 装。类比：这一桌只要四样调料，不用开火。</span></div>
+        <div class="f"><b>什么时候改</b><span>要加新绘图库时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>pip 装不上 → 换清华镜像；不要污染系统 Python，用 ~/mjvenv</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/readme.md 说明文档 六个实验的逐步说明与预期结果 mujoco 部分的第二层地图，讲每个 py 该看到什么。 不改 跳过它 → 不知道每个实验『跑对了长什么样』">
+      <div class="fh"><span class="idx">06</span><span class="path">pkg/01_MuJoCo基础/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">六个实验的逐步说明与预期结果</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>MuJoCo 部分的第二层地图，讲每个 py 该看到什么。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>跳过它 → 不知道每个实验『跑对了长什么样』</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/01_hello_sim.py python 脚本 最小可跑闭环：加载 mjcf → 步进 → 打印状态 先跑通 10 行再谈物理。类比：学开车先点火、挂挡、松刹车，别一上来跑赛道。 改模型文件名，换成别的 xml 看状态 模型路径写错 → filenotfounderror；mujoco_gl 没设 → 无桌面时渲染报错">
+      <div class="fh"><span class="idx">07</span><span class="path">pkg/01_MuJoCo基础/01_hello_sim.py</span><span class="kind">Python 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">最小可跑闭环：加载 MJCF → 步进 → 打印状态</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>先跑通 10 行再谈物理。类比：学开车先点火、挂挡、松刹车，别一上来跑赛道。</span></div>
+        <div class="f"><b>什么时候改</b><span>改模型文件名，换成别的 xml 看状态</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>模型路径写错 → FileNotFoundError；MUJOCO_GL 没设 → 无桌面时渲染报错</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/02_viewer.py python 脚本 有桌面时开 mujoco 交互窗口，鼠标可拖动视角 让学生建立『物理在动』的直觉。类比：把仿真搬到玻璃缸里看。 换模型；改相机初始视角 ssh 里跑会崩（无 opengl）→ 无桌面请用 03_render_png.py">
+      <div class="fh"><span class="idx">08</span><span class="path">pkg/01_MuJoCo基础/02_viewer.py</span><span class="kind">Python 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">有桌面时开 MuJoCo 交互窗口，鼠标可拖动视角</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>让学生建立『物理在动』的直觉。类比：把仿真搬到玻璃缸里看。</span></div>
+        <div class="f"><b>什么时候改</b><span>换模型；改相机初始视角</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>SSH 里跑会崩（无 OpenGL）→ 无桌面请用 03_render_png.py</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/03_render_png.py python 脚本 无桌面离屏渲染出 png；支持 --out_dir 指定输出目录 服务器/ssh 没屏幕，但学生要交图。egl 后端不需要显示器。类比：不摆摄像机，直接把画面印出来。 改分辨率、相机角度、输出目录 图全黑 → mujoco 默认 headlight 太暗，本包已把 ambient 提到 0.30">
+      <div class="fh"><span class="idx">09</span><span class="path">pkg/01_MuJoCo基础/03_render_png.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">无桌面离屏渲染出 PNG；支持 --out_dir 指定输出目录</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>服务器/SSH 没屏幕，但学生要交图。EGL 后端不需要显示器。类比：不摆摄像机，直接把画面印出来。</span></div>
+        <div class="f"><b>什么时候改</b><span>改分辨率、相机角度、输出目录</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>图全黑 → MuJoCo 默认 headlight 太暗，本包已把 ambient 提到 0.30</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/04_cartpole_balance.py python 脚本 倒立摆 pd 平衡控制，可扫码调 kp/kd 讲『控制律』的最小例子：误差 → 推力。实测 5 s 末态 |θ|=0.012 rad。 调 pd 增益，观察发散/振荡/稳住 kp 太大 → 高频抖振；kd 太小 → 越摆越大">
+      <div class="fh"><span class="idx">10</span><span class="path">pkg/01_MuJoCo基础/04_cartpole_balance.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">倒立摆 PD 平衡控制，可扫码调 Kp/Kd</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>讲『控制律』的最小例子：误差 → 推力。实测 5 s 末态 |θ|=0.012 rad。</span></div>
+        <div class="f"><b>什么时候改</b><span>调 PD 增益，观察发散/振荡/稳住</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>Kp 太大 → 高频抖振；Kd 太小 → 越摆越大</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/05_diffcar_drive.py python 脚本 差速车画圆/8 字，并算里程计相对误差 同一台车在 mujoco 和 gazebo 各跑一遍，才有资格谈『两引擎对照』。实测 8.7 m 误差 1.97%。 改速度指令、轨迹形状 diffcar.xml 的 kv 给到 8 会炸（力矩 100+ n·m → nan），定版 kv=1">
+      <div class="fh"><span class="idx">11</span><span class="path">pkg/01_MuJoCo基础/05_diffcar_drive.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">差速车画圆/8 字，并算里程计相对误差</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>同一台车在 MuJoCo 和 Gazebo 各跑一遍，才有资格谈『两引擎对照』。实测 8.7 m 误差 1.97%。</span></div>
+        <div class="f"><b>什么时候改</b><span>改速度指令、轨迹形状</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>diffcar.xml 的 kv 给到 8 会炸（力矩 100+ N·m → NaN），定版 kv=1</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/06_arm_reach.py python 脚本 两连杆机械臂画圆：逆运动学 + 跟踪误差统计 从『车能走』过渡到『臂能够』。实测平均跟踪误差 0.0102 m。 改目标圆半径、换末端执行器 逆解无解区 → 目标超出工作空间，轨迹会突然跳变">
+      <div class="fh"><span class="idx">12</span><span class="path">pkg/01_MuJoCo基础/06_arm_reach.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">两连杆机械臂画圆：逆运动学 + 跟踪误差统计</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>从『车能走』过渡到『臂能够』。实测平均跟踪误差 0.0102 m。</span></div>
+        <div class="f"><b>什么时候改</b><span>改目标圆半径、换末端执行器</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>逆解无解区 → 目标超出工作空间，轨迹会突然跳变</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/models/pendulum.xml mjcf 模型 最小 mjcf：一个铰链 + 一根杆，讲结构用 mjcf 是『一个文件描述整个场景』，比 sdf 的分离结构紧凑。类比：单摆是物理课的『hello world』。 改杆长、质量、阻尼看周期变化 xml 注释里出现 -- 或嵌套 &lt;!-- → 解析直接报 not well-formed">
+      <div class="fh"><span class="idx">13</span><span class="path">pkg/01_MuJoCo基础/models/pendulum.xml</span><span class="kind">MJCF 模型</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">最小 MJCF：一个铰链 + 一根杆，讲结构用</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>MJCF 是『一个文件描述整个场景』，比 SDF 的分离结构紧凑。类比：单摆是物理课的『Hello World』。</span></div>
+        <div class="f"><b>什么时候改</b><span>改杆长、质量、阻尼看周期变化</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>XML 注释里出现 -- 或嵌套 &lt;!-- → 解析直接报 not well-formed</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/models/cartpole.xml mjcf 模型 倒立摆模型：滑轨小车 + 竖直杆 04_cartpole_balance.py 的输入；模型和执行器写在同一个文件里。 改杆质量、滑轨行程 执行器 force range 太小 → pd 再好也扶不住杆">
+      <div class="fh"><span class="idx">14</span><span class="path">pkg/01_MuJoCo基础/models/cartpole.xml</span><span class="kind">MJCF 模型</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">倒立摆模型：滑轨小车 + 竖直杆</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>04_cartpole_balance.py 的输入；模型和执行器写在同一个文件里。</span></div>
+        <div class="f"><b>什么时候改</b><span>改杆质量、滑轨行程</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>执行器 force range 太小 → PD 再好也扶不住杆</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/models/diffcar.xml mjcf 模型 双轮差速小车，与 gazebo 侧同尺寸，用于双引擎对照 两引擎比的是同一台车，所以尺寸、轮距、质量必须对齐。类比：公平比赛要同款车。 改轮距/轮半径时，gazebo 的 model.sdf 也要同步改 kv/armature 配错 → 轮子 nan，轨迹全是 0">
+      <div class="fh"><span class="idx">15</span><span class="path">pkg/01_MuJoCo基础/models/diffcar.xml</span><span class="kind">MJCF 模型</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">双轮差速小车，与 Gazebo 侧同尺寸，用于双引擎对照</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>两引擎比的是同一台车，所以尺寸、轮距、质量必须对齐。类比：公平比赛要同款车。</span></div>
+        <div class="f"><b>什么时候改</b><span>改轮距/轮半径时，Gazebo 的 model.sdf 也要同步改</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>kv/armature 配错 → 轮子 NaN，轨迹全是 0</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 mujoco 基础（纯 python，不进 src） pkg/01_mujoco基础/models/arm2.xml mjcf 模型 两连杆机械臂，供 06_arm_reach.py 做逆运动学实验 连杆长度决定工作空间，是逆解的边界条件。 改连杆长度 → 同时改脚本里的目标圆半径 关节限位过窄 → 逆解目标不可达">
+      <div class="fh"><span class="idx">16</span><span class="path">pkg/01_MuJoCo基础/models/arm2.xml</span><span class="kind">MJCF 模型</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">两连杆机械臂，供 06_arm_reach.py 做逆运动学实验</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>连杆长度决定工作空间，是逆解的边界条件。</span></div>
+        <div class="f"><b>什么时候改</b><span>改连杆长度 → 同时改脚本里的目标圆半径</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>关节限位过窄 → 逆解目标不可达</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/readme.md 说明文档 gazebo 侧专项说明 + 4 个『静默失败』对照表 静默失败是最坑的：不报错、没数据。这张表是排障捷径。 不改；遇到新静默失败追加 不看它 → 相机黑屏、话题无数据时会怀疑人生">
+      <div class="fh"><span class="idx">17</span><span class="path">pkg/02_Gazebo基础/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">Gazebo 侧专项说明 + 4 个『静默失败』对照表</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>静默失败是最坑的：不报错、没数据。这张表是排障捷径。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；遇到新静默失败追加</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>不看它 → 相机黑屏、话题无数据时会怀疑人生</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/package.xml 包身份证 声明包名 gz_lab、版本、依赖（ros_gz_sim / bridge / 消息类型等） colcon 先读它决定构建顺序。类比：点菜单——厨房按菜单备料；漏写依赖就像没点盐，上桌才发现。 加新依赖包时 依赖漏写不立刻报错，运行时才 no module / package not found，且错误信息指向别处">
+      <div class="fh"><span class="idx">18</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/package.xml</span><span class="kind">包身份证</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">声明包名 gz_lab、版本、依赖（ros_gz_sim / bridge / 消息类型等）</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>colcon 先读它决定构建顺序。类比：点菜单——厨房按菜单备料；漏写依赖就像没点盐，上桌才发现。</span></div>
+        <div class="f"><b>什么时候改</b><span>加新依赖包时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>依赖漏写不立刻报错，运行时才 No module / package not found，且错误信息指向别处</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/cmakelists.txt 构建清单 四件事：找 ament_cmake → 装 worlds/models/launch/config → 装可执行脚本 → ament_package() launch 里的 get_package_share_directory() 只认 install/ 下的副本。类比：源码是仓库，install 是货架，launch 只去货架拿。 新增资源目录时（如加 meshes/） 漏装目录 → 启动时 no such file or directory，但不会告诉你『没装』；脚本没可执行位 → ros2 run 找不到">
+      <div class="fh"><span class="idx">19</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/CMakeLists.txt</span><span class="kind">构建清单</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">四件事：找 ament_cmake → 装 worlds/models/launch/config → 装可执行脚本 → ament_package()</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>launch 里的 get_package_share_directory() 只认 install/ 下的副本。类比：源码是仓库，install 是货架，launch 只去货架拿。</span></div>
+        <div class="f"><b>什么时候改</b><span>新增资源目录时（如加 meshes/）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>漏装目录 → 启动时 No such file or directory，但不会告诉你『没装』；脚本没可执行位 → ros2 run 找不到</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/config/bridge.yaml 桥接配置 ros↔gazebo 话题翻译表：clock / cmd_vel / odom / joint_states / 两路相机，共 6 条 两个独立进程说的话不一样，bridge 逐句翻译。五字段缺一不可。类比：中英词典，词条要写全。 加传感器、改话题名、改消息类型时 话题名漏开头的 / → 两边对不上、静默无数据；方向写反 → 发指令车不动；gz 类型错 → unsupported types">
+      <div class="fh"><span class="idx">20</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/config/bridge.yaml</span><span class="kind">桥接配置</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">ROS↔Gazebo 话题翻译表：clock / cmd_vel / odom / joint_states / 两路相机，共 6 条</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>两个独立进程说的话不一样，bridge 逐句翻译。五字段缺一不可。类比：中英词典，词条要写全。</span></div>
+        <div class="f"><b>什么时候改</b><span>加传感器、改话题名、改消息类型时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>话题名漏开头的 / → 两边对不上、静默无数据；方向写反 → 发指令车不动；gz 类型错 → Unsupported types</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/launch/gz_lab.launch.py 启动总控 一条命令拉起：设资源路径 → gz sim 载世界 → 把车放进世界 → 起 bridge → 可选司机 手打四条命令一定会漏第一步（gz_sim_resource_path）。类比：乐队指挥，谁先谁后他说了算。 改仿真参数、加节点、改驱动模式（circle/eight/straight） unable to find model[model://diff_car] = 资源路径没设；车不动 = cmd_vel 方向写反">
+      <div class="fh"><span class="idx">21</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/launch/gz_lab.launch.py</span><span class="kind">启动总控</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">一条命令拉起：设资源路径 → gz sim 载世界 → 把车放进世界 → 起 bridge → 可选司机</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>手打四条命令一定会漏第一步（GZ_SIM_RESOURCE_PATH）。类比：乐队指挥，谁先谁后他说了算。</span></div>
+        <div class="f"><b>什么时候改</b><span>改仿真参数、加节点、改驱动模式（circle/eight/straight）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>Unable to find model[model://diff_car] = 资源路径没设；车不动 = cmd_vel 方向写反</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/worlds/gz_lab.sdf 仿真世界 场地：物理引擎 / 光照 / 地面 / 障碍 / 俯视相机，以及 sensors 系统插件 sdf 世界 = 舞台 + 剧本。少 sensors 插件就没有任何传感器话题，而且不报错。 改场地大小、光照、障碍位置 /camera/image 永远没有发布者 → 先查 gz-sim-sensors-system 插件在不在">
+      <div class="fh"><span class="idx">22</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/worlds/gz_lab.sdf</span><span class="kind">仿真世界</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">场地：物理引擎 / 光照 / 地面 / 障碍 / 俯视相机，以及 sensors 系统插件</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>SDF 世界 = 舞台 + 剧本。少 sensors 插件就没有任何传感器话题，而且不报错。</span></div>
+        <div class="f"><b>什么时候改</b><span>改场地大小、光照、障碍位置</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>/camera/image 永远没有发布者 → 先查 gz-sim-sensors-system 插件在不在</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/models/diff_car/model.sdf 机器人模型 差速车实体：车身 + 两轮 + 万向轮 + 车载相机 + diffdrive 插件 sdf 管物理实体（碰撞、质量、插件），urdf 管 tf 树，两者分工不同。类比：sdf 是演员本体，urdf 是骨架图。 改轮距、传感器位置、插件参数 type=continuous 关节在 harmonic/dart 上等于固定件 → 车完全不动且不报错，改 revolute + limit">
+      <div class="fh"><span class="idx">23</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/models/diff_car/model.sdf</span><span class="kind">机器人模型</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">差速车实体：车身 + 两轮 + 万向轮 + 车载相机 + DiffDrive 插件</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>SDF 管物理实体（碰撞、质量、插件），URDF 管 TF 树，两者分工不同。类比：SDF 是演员本体，URDF 是骨架图。</span></div>
+        <div class="f"><b>什么时候改</b><span>改轮距、传感器位置、插件参数</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>type=continuous 关节在 Harmonic/DART 上等于固定件 → 车完全不动且不报错，改 revolute + limit</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/models/diff_car/model.config 模型名片 模型的名字、版本、作者、sdf 文件路径 gazebo 靠它识别 model://diff_car 指向哪个文件。类比：演员的工牌。 复制模型做多机时，改 &lt;name&gt; name 与 launch 里 create 的名字不一致 → 找不到模型">
+      <div class="fh"><span class="idx">24</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/models/diff_car/model.config</span><span class="kind">模型名片</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">模型的名字、版本、作者、SDF 文件路径</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>Gazebo 靠它识别 model://diff_car 指向哪个文件。类比：演员的工牌。</span></div>
+        <div class="f"><b>什么时候改</b><span>复制模型做多机时，改 &lt;name&gt;</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>name 与 launch 里 create 的名字不一致 → 找不到模型</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/scripts/drive_node.py python 节点 发 /cmd_vel 让车画圆 / 8 字 / 直线 ros 侧的『司机』。它只发速度，不管车怎么动——物理由 gazebo 算。类比：油门方向盘，不负责发动机。 改线速度、角速度、运动模式 车不动先 ros2 topic info /cmd_vel 看 publisher 是不是 1；两个司机会抢方向盘">
+      <div class="fh"><span class="idx">25</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/scripts/drive_node.py</span><span class="kind">Python 节点</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">发 /cmd_vel 让车画圆 / 8 字 / 直线</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>ROS 侧的『司机』。它只发速度，不管车怎么动——物理由 Gazebo 算。类比：油门方向盘，不负责发动机。</span></div>
+        <div class="f"><b>什么时候改</b><span>改线速度、角速度、运动模式</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>车不动先 ros2 topic info /cmd_vel 看 Publisher 是不是 1；两个司机会抢方向盘</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 gazebo ros 包（进 src，要 colcon） pkg/02_gazebo基础/src/gz_lab/scripts/07_snap_gazebo.py python 节点 订阅 /camera/image 把仿真画面存成 png 无桌面也能拿到『车眼里的画面』，是报告配图来源。 改订阅话题、存图频率 收不到图 → qos 必须 best_effort；reliable 订阅配 best_effort 发布 = 静默不匹配">
+      <div class="fh"><span class="idx">26</span><span class="path">pkg/02_Gazebo基础/src/gz_lab/scripts/07_snap_gazebo.py</span><span class="kind">Python 节点</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">订阅 /camera/image 把仿真画面存成 PNG</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>无桌面也能拿到『车眼里的画面』，是报告配图来源。</span></div>
+        <div class="f"><b>什么时候改</b><span>改订阅话题、存图频率</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>收不到图 → QoS 必须 BEST_EFFORT；RELIABLE 订阅配 BEST_EFFORT 发布 = 静默不匹配</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★" data-text="l07 双引擎 双引擎对照 pkg/03_双引擎对照/readme.md 说明文档 概念映射表（mjcf↔sdf）+ 两项实测对照数据 回答『两个引擎到底差在哪』：mujoco 验数学，gazebo 验工程。 不改；补充新对照实验时更新 不看它 → 容易把两个引擎的结论混着用">
+      <div class="fh"><span class="idx">27</span><span class="path">pkg/03_双引擎对照/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">概念映射表（MJCF↔SDF）+ 两项实测对照数据</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>回答『两个引擎到底差在哪』：MuJoCo 验数学，Gazebo 验工程。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；补充新对照实验时更新</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>不看它 → 容易把两个引擎的结论混着用</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L07 双引擎" data-lv="★★" data-text="l07 双引擎 双引擎对照 pkg/03_双引擎对照/trace_circle.py python 脚本 从里程计 csv 量出 gazebo 侧画圆半径，与 mujoco 侧对比 实测指令 v=0.45 m/s、ω=0.90 rad/s → 理论半径 0.50 m，gazebo 实测 ≈0.50 m。 换轨迹、换速度后重算 csv 列名变了 → 解析出全 0；单位混淆（rad/s 当 deg/s）→ 半径差一个数量级">
+      <div class="fh"><span class="idx">28</span><span class="path">pkg/03_双引擎对照/trace_circle.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">从里程计 CSV 量出 Gazebo 侧画圆半径，与 MuJoCo 侧对比</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>实测指令 v=0.45 m/s、ω=0.90 rad/s → 理论半径 0.50 m，Gazebo 实测 ≈0.50 m。</span></div>
+        <div class="f"><b>什么时候改</b><span>换轨迹、换速度后重算</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>CSV 列名变了 → 解析出全 0；单位混淆（rad/s 当 deg/s）→ 半径差一个数量级</span></div>
+      </div>
+    </article>
+    <div class="chap">L08 · slam_toolbox 建图与 Nav2 导航（35 个文件）</div>
+        <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 起步与流程脚本 pkg/readme.md 说明文档 整包地图 + 五分钟跑起来 + 启动时序表 + 4 个关键点 + 18 条踩坑 这是全包最值钱的文件。readme 第七节每一条都是真的卡住、真的定位、真的修好。类比：排障字典。 不改；遇到新坑追加到第七节 不看第七节 → 会遇到一模一样的坑，且错误信息完全指不到真凶">
+      <div class="fh"><span class="idx">01</span><span class="path">pkg/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">整包地图 + 五分钟跑起来 + 启动时序表 + 4 个关键点 + 18 条踩坑</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>这是全包最值钱的文件。README 第七节每一条都是真的卡住、真的定位、真的修好。类比：排障字典。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；遇到新坑追加到第七节</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>不看第七节 → 会遇到一模一样的坑，且错误信息完全指不到真凶</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 起步与流程脚本 pkg/00_setup_workspace.sh shell 脚本 认版本 → 查依赖 → 建 ~/slam_nav_ws → 拷 nav_car → colcon build --symlink-install 固定工作空间名，否则课件里的 get_package_share_directory 全对不上。类比：全班教室统一编号。 改工作空间位置；缺依赖时按提示装完重跑 依赖没装齐会直接 exit 2；--force 会覆盖你改过的代码（慎用）">
+      <div class="fh"><span class="idx">02</span><span class="path">pkg/00_setup_workspace.sh</span><span class="kind">Shell 脚本</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">认版本 → 查依赖 → 建 ~/slam_nav_ws → 拷 nav_car → colcon build --symlink-install</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>固定工作空间名，否则课件里的 get_package_share_directory 全对不上。类比：全班教室统一编号。</span></div>
+        <div class="f"><b>什么时候改</b><span>改工作空间位置；缺依赖时按提示装完重跑</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>依赖没装齐会直接 exit 2；--force 会覆盖你改过的代码（慎用）</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/01_build_map.sh shell 脚本 建图：仿真 + 桥 + rviz + slam_toolbox + 自动巡场 把『建图』这一步独立成脚本，学生能单独重跑，不用每次走全流程。 改建图速度、是否开 rviz 地图长成放射状扇子 → tf 时间戳错配，查 odom_tf.py 与 transform_timeout">
+      <div class="fh"><span class="idx">03</span><span class="path">pkg/01_build_map.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">建图：仿真 + 桥 + RViz + slam_toolbox + 自动巡场</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>把『建图』这一步独立成脚本，学生能单独重跑，不用每次走全流程。</span></div>
+        <div class="f"><b>什么时候改</b><span>改建图速度、是否开 RViz</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>地图长成放射状扇子 → TF 时间戳错配，查 odom_tf.py 与 transform_timeout</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/02_watch_map.sh shell 脚本 体检脚本：按『话题 → tf → 生命周期 → 覆盖率』四步查为什么不出图 学生最常说『车在跑地图不动』。这脚本把四个最可能的原因逐条打印。类比：医生按顺序量血压、验血、拍片。 不改；排查时直接跑 判据：ros2 lifecycle get /slam_toolbox 必须是 active [3]，否则 /map 发布者恒 0">
+      <div class="fh"><span class="idx">04</span><span class="path">pkg/02_watch_map.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">体检脚本：按『话题 → TF → 生命周期 → 覆盖率』四步查为什么不出图</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>学生最常说『车在跑地图不动』。这脚本把四个最可能的原因逐条打印。类比：医生按顺序量血压、验血、拍片。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；排查时直接跑</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>判据：ros2 lifecycle get /slam_toolbox 必须是 active [3]，否则 /map 发布者恒 0</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/03_save_map.sh shell 脚本 map_saver_cli → nav_map.pgm + nav_map.yaml，先 cd 到 maps/ 再存 地图是两张文件，少一张 map_server 读不出来。保存位置=当前终端目录，所以脚本先 cd。类比：照片+比例尺说明必须放在同一个信封。 改地图文件名、保存目录 failed to spin map subscription → /map 是 volatile qos，开 use_transient_local: true；命令卡住 → 加 timeout">
+      <div class="fh"><span class="idx">05</span><span class="path">pkg/03_save_map.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">map_saver_cli → nav_map.pgm + nav_map.yaml，先 cd 到 maps/ 再存</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>地图是两张文件，少一张 map_server 读不出来。保存位置=当前终端目录，所以脚本先 cd。类比：照片+比例尺说明必须放在同一个信封。</span></div>
+        <div class="f"><b>什么时候改</b><span>改地图文件名、保存目录</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>Failed to spin map subscription → /map 是 volatile QoS，开 use_transient_local: true；命令卡住 → 加 timeout</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/04_publish_map.sh shell 脚本 map_server 生命周期三法演示：configure / activate / 自动 slam_toolbox 和 map_server 都是 lifecyclenode，不 activate 就没有 /map。类比：电闸合上才供电。 不改；排障时看三种激活方式 只 configure 不 activate → /map 发布者仍为 0">
+      <div class="fh"><span class="idx">06</span><span class="path">pkg/04_publish_map.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">map_server 生命周期三法演示：configure / activate / 自动</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>slam_toolbox 和 map_server 都是 LifecycleNode，不 activate 就没有 /map。类比：电闸合上才供电。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；排障时看三种激活方式</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>只 configure 不 activate → /map 发布者仍为 0</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/05_navigate.sh shell 脚本 导航：关掉建图，启 nav2 全家桶，自动发 3 个目标点 amcl 和 slam_toolbox 都会发 map→odom，必须二选一。类比：两个交警同时指挥，车就疯了。 改目标点、导航速度 地图闪 + timed out waiting for transform → 两个 tf 发布者同时存在">
+      <div class="fh"><span class="idx">07</span><span class="path">pkg/05_navigate.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">导航：关掉建图，启 Nav2 全家桶，自动发 3 个目标点</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>AMCL 和 slam_toolbox 都会发 map→odom，必须二选一。类比：两个交警同时指挥，车就疯了。</span></div>
+        <div class="f"><b>什么时候改</b><span>改目标点、导航速度</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>地图闪 + Timed out waiting for transform → 两个 TF 发布者同时存在</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/06_run_all.sh shell 脚本 一键跑完建图→存图→关 slam→nav2→3 目标点→对比图，全程 4~6 分钟 课堂节奏由老师控制，不受学生操作快慢影响。脚本各处带 timeout 兜底，绝不卡死。 课堂演示改速度/跳过导航（参数 speed:= / skip_nav:=） timeout 必须包 bash -c：timeout n ros2 run ... 会报 exit 127">
+      <div class="fh"><span class="idx">08</span><span class="path">pkg/06_run_all.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">一键跑完建图→存图→关 SLAM→Nav2→3 目标点→对比图，全程 4~6 分钟</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>课堂节奏由老师控制，不受学生操作快慢影响。脚本各处带 timeout 兜底，绝不卡死。</span></div>
+        <div class="f"><b>什么时候改</b><span>课堂演示改速度/跳过导航（参数 speed:= / skip_nav:=）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>timeout 必须包 bash -c：timeout N ros2 run ... 会报 exit 127</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/07_map_growth.sh shell 脚本 建图期间定时存快照，拼成地图生长图 + 覆盖率曲线 让『地图一格一格长出来』变成可见证据，学生才相信 slam 是增量过程。 改快照间隔与张数（bash 07_map_growth.sh 20 8） 快照目录不存在 → 先 mkdir；pgm y 轴方向与图像坐标相反，拼图时注意翻转">
+      <div class="fh"><span class="idx">09</span><span class="path">pkg/07_map_growth.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">建图期间定时存快照，拼成地图生长图 + 覆盖率曲线</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>让『地图一格一格长出来』变成可见证据，学生才相信 SLAM 是增量过程。</span></div>
+        <div class="f"><b>什么时候改</b><span>改快照间隔与张数（bash 07_map_growth.sh 20 8）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>快照目录不存在 → 先 mkdir；PGM y 轴方向与图像坐标相反，拼图时注意翻转</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 起步与流程脚本 pkg/08_rviz_astar.sh shell 脚本 带超时保护地打开 rviz 的 a* 演示配置 a* 是导航规划的核心算法，必须让 inflating robot 与 costmap 可视化。 改超时时间、rviz 配置 rviz 只出 base_link → 缺 robot_state_publisher + joint_state_publisher">
+      <div class="fh"><span class="idx">10</span><span class="path">pkg/08_rviz_astar.sh</span><span class="kind">Shell 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">带超时保护地打开 RViz 的 A* 演示配置</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>A* 是导航规划的核心算法，必须让 inflating robot 与 costmap 可视化。</span></div>
+        <div class="f"><b>什么时候改</b><span>改超时时间、RViz 配置</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>RViz 只出 base_link → 缺 robot_state_publisher + joint_state_publisher</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 包骨架 pkg/src/nav_car/package.xml 包身份证 声明 nav_car 的 19 个依赖：gz 桥接 / tf / rviz / slam_toolbox / nav2 全家 / rclpy 把第 8 章用到的每个包都列出来，学生缺什么一眼看出。类比：实验器材清单。 加新依赖时 漏写依赖不立刻报错，运行时才 package not found，错误信息指向别处">
+      <div class="fh"><span class="idx">11</span><span class="path">pkg/src/nav_car/package.xml</span><span class="kind">包身份证</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">声明 nav_car 的 19 个依赖：gz 桥接 / TF / RViz / slam_toolbox / nav2 全家 / rclpy</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>把第 8 章用到的每个包都列出来，学生缺什么一眼看出。类比：实验器材清单。</span></div>
+        <div class="f"><b>什么时候改</b><span>加新依赖时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>漏写依赖不立刻报错，运行时才 package not found，错误信息指向别处</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 包骨架 pkg/src/nav_car/cmakelists.txt 构建清单 把 config/urdf/worlds/rviz/models/launch/scripts/maps 装进 install/share/nav_car 源码是仓库、install 是货架，launch 只去货架拿。少装一个目录就有一类文件找不到。 新增资源目录时 no such file or directory 但错误信息不说『没装』；脚本没执行位 → ros2 run 失败">
+      <div class="fh"><span class="idx">12</span><span class="path">pkg/src/nav_car/CMakeLists.txt</span><span class="kind">构建清单</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">把 config/urdf/worlds/rviz/models/launch/scripts/maps 装进 install/share/nav_car</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>源码是仓库、install 是货架，launch 只去货架拿。少装一个目录就有一类文件找不到。</span></div>
+        <div class="f"><b>什么时候改</b><span>新增资源目录时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>No such file or directory 但错误信息不说『没装』；脚本没执行位 → ros2 run 失败</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 参数配置（调参主战场） pkg/src/nav_car/config/slam_params.yaml 参数文件 slam_toolbox 参数：含 transform_timeout=0.5、odom 频率 50、use_transient_local: true 三个数字都是实测踩出来的。类比：旋钮面板，拧错一个全盘皆输。 建图质量差、存不出图、回环误判时 transform_timeout=0 → 放射状扇子；use_transient_local=false → map_saver 存不出图">
+      <div class="fh"><span class="idx">13</span><span class="path">pkg/src/nav_car/config/slam_params.yaml</span><span class="kind">参数文件</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">slam_toolbox 参数：含 transform_timeout=0.5、odom 频率 50、use_transient_local: true</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>三个数字都是实测踩出来的。类比：旋钮面板，拧错一个全盘皆输。</span></div>
+        <div class="f"><b>什么时候改</b><span>建图质量差、存不出图、回环误判时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>transform_timeout=0 → 放射状扇子；use_transient_local=false → map_saver 存不出图</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 参数配置（调参主战场） pkg/src/nav_car/config/slam_params_noloop.yaml 参数文件 关回环的课堂对照版本 做 a/b 实验证明『回环到底修了什么』。类比：对照组，没有它就不知道药有没有用。 做回环对照实验时切换 忘切回主版本 → 大场景下漂移没人拉回来">
+      <div class="fh"><span class="idx">14</span><span class="path">pkg/src/nav_car/config/slam_params_noloop.yaml</span><span class="kind">参数文件</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">关回环的课堂对照版本</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>做 A/B 实验证明『回环到底修了什么』。类比：对照组，没有它就不知道药有没有用。</span></div>
+        <div class="f"><b>什么时候改</b><span>做回环对照实验时切换</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>忘切回主版本 → 大场景下漂移没人拉回来</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 参数配置（调参主战场） pkg/src/nav_car/config/nav2_params.yaml 参数文件 nav2 全家桶参数：robot_radius=0.32、base_frame_id=base_link、两个 lifecycle service_timeout=60 车宽 0.60×0.45 → 外接圆 0.375，取 0.32 略保守。mppi 激活慢，默认 5 s 超时会炸。 导航撞墙、规划失败、lifecycle 激活超时时 robot_radius 太大 → 窄走廊过不去；太小 → 蹭墙；timeout 5 → mppi 激活失败">
+      <div class="fh"><span class="idx">15</span><span class="path">pkg/src/nav_car/config/nav2_params.yaml</span><span class="kind">参数文件</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">Nav2 全家桶参数：robot_radius=0.32、base_frame_id=base_link、两个 lifecycle service_timeout=60</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>车宽 0.60×0.45 → 外接圆 0.375，取 0.32 略保守。MPPI 激活慢，默认 5 s 超时会炸。</span></div>
+        <div class="f"><b>什么时候改</b><span>导航撞墙、规划失败、lifecycle 激活超时时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>robot_radius 太大 → 窄走廊过不去；太小 → 蹭墙；timeout 5 → MPPI 激活失败</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 参数配置（调参主战场） pkg/src/nav_car/config/nav_bridge.yaml 桥接配置 8 条翻译规则；第 4 条 tf 桥接被刻意注释掉 gz 的 pose_v 桥时间戳精度不够 → slam 按 scan 时间查 tf 会外推失败。改用 odom_tf.py 在 ros 侧发。 加传感器、做『桥 tf vs 本地 tf』对照实验时 擅自取消注释 → 地图长成放射状扇子；方向写反 → 车不动">
+      <div class="fh"><span class="idx">16</span><span class="path">pkg/src/nav_car/config/nav_bridge.yaml</span><span class="kind">桥接配置</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">8 条翻译规则；第 4 条 TF 桥接被刻意注释掉</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>gz 的 Pose_V 桥时间戳精度不够 → slam 按 scan 时间查 TF 会外推失败。改用 odom_tf.py 在 ROS 侧发。</span></div>
+        <div class="f"><b>什么时候改</b><span>加传感器、做『桥 TF vs 本地 TF』对照实验时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>擅自取消注释 → 地图长成放射状扇子；方向写反 → 车不动</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 启动文件（总控） pkg/src/nav_car/launch/build_map.launch.py 启动总控 建图模式：仿真 + 桥 + rsp + odom_tf + slam_toolbox + rviz，按时序错开 时序是刻意设计的：0s 基础、3s 放车、4s 桥、6s slam、8s rviz。类比：演出分幕，早一秒晚一秒都穿帮。 改延时、换世界、加节点 slam_toolbox 是 lifecyclenode，必须 includelaunchdescription(online_async_launch.py)，否则 /map 永远 0 发布者">
+      <div class="fh"><span class="idx">17</span><span class="path">pkg/src/nav_car/launch/build_map.launch.py</span><span class="kind">启动总控</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">建图模式：仿真 + 桥 + RSP + odom_tf + slam_toolbox + RViz，按时序错开</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>时序是刻意设计的：0s 基础、3s 放车、4s 桥、6s SLAM、8s RViz。类比：演出分幕，早一秒晚一秒都穿帮。</span></div>
+        <div class="f"><b>什么时候改</b><span>改延时、换世界、加节点</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>slam_toolbox 是 LifecycleNode，必须 IncludeLaunchDescription(online_async_launch.py)，否则 /map 永远 0 发布者</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 启动文件（总控） pkg/src/nav_car/launch/nav_demo.launch.py 启动总控 导航模式：复用建图的仿真部分 + nav2 + 6s 发初始位姿 + 10s 起 nav2 slam=&#x27;false&#x27;（必须大写！）配合 use_localization=&#x27;true&#x27;。pythonexpression 内部是 eval，小写 false 会 nameerror。 换地图、改初始位姿、调时序 &#x27;false&#x27; → launch 崩；use_localization=&#x27;false&#x27; → map_server/amcl 都不起；初始位姿排在 nav2 之后 → 死锁">
+      <div class="fh"><span class="idx">18</span><span class="path">pkg/src/nav_car/launch/nav_demo.launch.py</span><span class="kind">启动总控</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">导航模式：复用建图的仿真部分 + Nav2 + 6s 发初始位姿 + 10s 起 Nav2</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>slam=&#x27;False&#x27;（必须大写！）配合 use_localization=&#x27;True&#x27;。PythonExpression 内部是 eval，小写 false 会 NameError。</span></div>
+        <div class="f"><b>什么时候改</b><span>换地图、改初始位姿、调时序</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>&#x27;false&#x27; → launch 崩；use_localization=&#x27;False&#x27; → map_server/AMCL 都不起；初始位姿排在 Nav2 之后 → 死锁</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 启动文件（总控） pkg/src/nav_car/launch/publish_map.launch.py 启动总控 演示 lifecyclenode 三种激活方式 专门用来讲『为什么 configure 完还要 activate』。类比：电闸合上才通电。 不改；讲生命周期时演示 只 configure 不 activate → /map 没人发">
+      <div class="fh"><span class="idx">19</span><span class="path">pkg/src/nav_car/launch/publish_map.launch.py</span><span class="kind">启动总控</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">演示 LifecycleNode 三种激活方式</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>专门用来讲『为什么 configure 完还要 activate』。类比：电闸合上才通电。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改；讲生命周期时演示</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>只 configure 不 activate → /map 没人发</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/maps/nav_map.pgm 地图图像 占用栅格地图的『照片』：黑=墙、白=空、灰=未知 pgm 只是像素，没有尺度信息，必须配 yaml。类比：照片本身不知道一厘米等于多少像素。 换自己建的地图时替换 只有 pgm 没有 yaml → map_server 拒绝加载">
+      <div class="fh"><span class="idx">20</span><span class="path">pkg/src/nav_car/maps/nav_map.pgm</span><span class="kind">地图图像</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">占用栅格地图的『照片』：黑=墙、白=空、灰=未知</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>PGM 只是像素，没有尺度信息，必须配 yaml。类比：照片本身不知道一厘米等于多少像素。</span></div>
+        <div class="f"><b>什么时候改</b><span>换自己建的地图时替换</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>只有 pgm 没有 yaml → map_server 拒绝加载</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/maps/nav_map.yaml 地图说明 分辨率、原点、占用阈值等元数据；与 pgm 同名同目录 map_server 读它才知道『像素→米』怎么换算。类比：照片背面的比例尺说明。 换地图时同步替换；原点对不上时改 origin 文件名与 pgm 不一致 → 加载失败；origin 错 → 车出生在墙里">
+      <div class="fh"><span class="idx">21</span><span class="path">pkg/src/nav_car/maps/nav_map.yaml</span><span class="kind">地图说明</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">分辨率、原点、占用阈值等元数据；与 pgm 同名同目录</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>map_server 读它才知道『像素→米』怎么换算。类比：照片背面的比例尺说明。</span></div>
+        <div class="f"><b>什么时候改</b><span>换地图时同步替换；原点对不上时改 origin</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>文件名与 pgm 不一致 → 加载失败；origin 错 → 车出生在墙里</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/maps/readme.md 说明文档 地图文件说明与目录约定 告诉学生『建出来的图放这里』，也提醒不要被课件旧图覆盖。 不改 setup 脚本已保护此目录，--force 才会重置">
+      <div class="fh"><span class="idx">22</span><span class="path">pkg/src/nav_car/maps/README.md</span><span class="kind">说明文档</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">地图文件说明与目录约定</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>告诉学生『建出来的图放这里』，也提醒不要被课件旧图覆盖。</span></div>
+        <div class="f"><b>什么时候改</b><span>不改</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>setup 脚本已保护此目录，--force 才会重置</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/models/nav_car/model.sdf 机器人模型 gazebo 里的车：车身 + 两轮 + 万向轮 + 激光 + 相机 + diffdrive 插件 激光的 &lt;gz_frame_id&gt;laser_link&lt;/gz_frame_id&gt; 是关键：不写就用 nav_car/base_link/lidar，urdf 里没这个 frame。 改传感器位置、加新传感器 frame_id 对不上 → slam_toolbox 刷 message filter dropping message；publish_odom_tf 别开">
+      <div class="fh"><span class="idx">23</span><span class="path">pkg/src/nav_car/models/nav_car/model.sdf</span><span class="kind">机器人模型</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">Gazebo 里的车：车身 + 两轮 + 万向轮 + 激光 + 相机 + DiffDrive 插件</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>激光的 &lt;gz_frame_id&gt;laser_link&lt;/gz_frame_id&gt; 是关键：不写就用 nav_car/base_link/lidar，URDF 里没这个 frame。</span></div>
+        <div class="f"><b>什么时候改</b><span>改传感器位置、加新传感器</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>frame_id 对不上 → slam_toolbox 刷 Message Filter dropping message；publish_odom_tf 别开</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/models/nav_car/model.config 模型名片 gazebo 模型名与 sdf 路径声明 model://nav_car 靠它解析。复制模型做多机时改 &lt;name&gt;。 做多机器人实验时 name 与 launch create 的名字不一致 → 找不到模型">
+      <div class="fh"><span class="idx">24</span><span class="path">pkg/src/nav_car/models/nav_car/model.config</span><span class="kind">模型名片</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">Gazebo 模型名与 SDF 路径声明</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>model://nav_car 靠它解析。复制模型做多机时改 &lt;name&gt;。</span></div>
+        <div class="f"><b>什么时候改</b><span>做多机器人实验时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>name 与 launch create 的名字不一致 → 找不到模型</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/worlds/nav_world.sdf 仿真世界 12×10 m 场地 + 偏心中央块 + 4 根柱子 + 光照/物理/相机 中央块刻意做成不对称（5.6×3.6 偏心在 0.8,0.5），四条走廊宽度 3.7/2.4/2.7/4.0 各不相同，专治回环误判。 改场地形状（改完 colcon build 即生效，因为 symlink） 做成对称走廊 → slam 把东走廊认成南走廊，地图长拖影">
+      <div class="fh"><span class="idx">25</span><span class="path">pkg/src/nav_car/worlds/nav_world.sdf</span><span class="kind">仿真世界</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">12×10 m 场地 + 偏心中央块 + 4 根柱子 + 光照/物理/相机</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>中央块刻意做成不对称（5.6×3.6 偏心在 0.8,0.5），四条走廊宽度 3.7/2.4/2.7/4.0 各不相同，专治回环误判。</span></div>
+        <div class="f"><b>什么时候改</b><span>改场地形状（改完 colcon build 即生效，因为 symlink）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>做成对称走廊 → SLAM 把东走廊认成南走廊，地图长拖影</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 地图与模型 pkg/src/nav_car/urdf/nav_car.urdf 机器人骨架 tf 树：base_link / base_footprint / laser_link / camera_link / 两轮 sdf 管物理、urdf 管 tf。rep-105 要求 base_footprint（地面投影），nav2 默认用它。类比：sdf 是身体，urdf 是骨骼图。 改传感器安装位置时同步改 sdf 的 pose 少 base_footprint → amcl 报 target_frame does not exist；laser_joint 漏写 → 地图空白">
+      <div class="fh"><span class="idx">26</span><span class="path">pkg/src/nav_car/urdf/nav_car.urdf</span><span class="kind">机器人骨架</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">TF 树：base_link / base_footprint / laser_link / camera_link / 两轮</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>SDF 管物理、URDF 管 TF。REP-105 要求 base_footprint（地面投影），Nav2 默认用它。类比：SDF 是身体，URDF 是骨骼图。</span></div>
+        <div class="f"><b>什么时候改</b><span>改传感器安装位置时同步改 SDF 的 pose</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>少 base_footprint → AMCL 报 target_frame does not exist；laser_joint 漏写 → 地图空白</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★" data-text="l08 建图导航 rviz 配置 pkg/src/nav_car/rviz/nav.rviz 可视化配置 导航视图：map + laserscan + path + marker rviz 配置是纯文本 yaml，改配色/勾选显示项即可，不用改代码。 想看/隐藏某类数据时 只显示 base_link → 缺 robot_state_publisher + joint_state_publisher">
+      <div class="fh"><span class="idx">27</span><span class="path">pkg/src/nav_car/rviz/nav.rviz</span><span class="kind">可视化配置</span><span class="lv l1" title="难度：★">★</span></div>
+      <p class="role">导航视图：Map + LaserScan + Path + Marker</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>RViz 配置是纯文本 YAML，改配色/勾选显示项即可，不用改代码。</span></div>
+        <div class="f"><b>什么时候改</b><span>想看/隐藏某类数据时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>只显示 base_link → 缺 robot_state_publisher + joint_state_publisher</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 rviz 配置 pkg/src/nav_car/rviz/nav_astar.rviz 可视化配置 突出 global costmap 与青色 a* path，地图已设好焦点 专门给 a* 演示用，让学生看见『机器人怎么考虑绕障』。 改路径颜色、相机视角 看不到路径 → 检查全局代价地图是否启用、planner 是否激活">
+      <div class="fh"><span class="idx">28</span><span class="path">pkg/src/nav_car/rviz/nav_astar.rviz</span><span class="kind">可视化配置</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">突出 Global Costmap 与青色 A* Path，地图已设好焦点</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>专门给 A* 演示用，让学生看见『机器人怎么考虑绕障』。</span></div>
+        <div class="f"><b>什么时候改</b><span>改路径颜色、相机视角</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>看不到路径 → 检查全局代价地图是否启用、Planner 是否激活</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/auto_explore.py python 节点 巡场司机：沿四条走廊中心线走两圈，同时记 odom 与 map 两条轨迹 课堂上学生手点目标点，但要录制/复现就必须程序化。两条轨迹叠图 = slam 修了什么的最直接证据。 改航点、圈数、速度、存图频率 航点用世界坐标、里程计原点在出生点 → 必须启动时自校准；不主动 systemexit → shell 永久卡死">
+      <div class="fh"><span class="idx">29</span><span class="path">pkg/src/nav_car/scripts/auto_explore.py</span><span class="kind">Python 节点</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">巡场司机：沿四条走廊中心线走两圈，同时记 odom 与 map 两条轨迹</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>课堂上学生手点目标点，但要录制/复现就必须程序化。两条轨迹叠图 = SLAM 修了什么的最直接证据。</span></div>
+        <div class="f"><b>什么时候改</b><span>改航点、圈数、速度、存图频率</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>航点用世界坐标、里程计原点在出生点 → 必须启动时自校准；不主动 SystemExit → shell 永久卡死</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/odom_tf.py python 节点 由 /odom 发布 odom→base_link 的 tf，时间戳取自 /scan 桥接 tf 的时间戳精度不够，按 scan 时间查会外推失败。同源同钟才不丢帧。 换传感器、调 tf 频率时 用 /odom 时间戳 → 与 scan 差最多 620 ms → 地图放射状拖影 / 7.2° 转角误差">
+      <div class="fh"><span class="idx">30</span><span class="path">pkg/src/nav_car/scripts/odom_tf.py</span><span class="kind">Python 节点</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">由 /odom 发布 odom→base_link 的 TF，时间戳取自 /scan</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>桥接 TF 的时间戳精度不够，按 scan 时间查会外推失败。同源同钟才不丢帧。</span></div>
+        <div class="f"><b>什么时候改</b><span>换传感器、调 TF 频率时</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>用 /odom 时间戳 → 与 scan 差最多 620 ms → 地图放射状拖影 / 7.2° 转角误差</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/set_initial_pose.py python 节点 每秒发一次 /initialpose，直到 map→odom 真的出现才退出 amcl 不知道车在哪就不发 map→odom → planner 激活失败 → launch 崩。这是个死锁，只能靠时序破解。 换地图后改 initial x/y/yaw（在 launch 里传） 排在 nav2 之后 → launch 先崩、脚本还没发第一帧就被杀；declare_parameter 第三参数必须是 parameterdescriptor">
+      <div class="fh"><span class="idx">31</span><span class="path">pkg/src/nav_car/scripts/set_initial_pose.py</span><span class="kind">Python 节点</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">每秒发一次 /initialpose，直到 map→odom 真的出现才退出</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>AMCL 不知道车在哪就不发 map→odom → planner 激活失败 → launch 崩。这是个死锁，只能靠时序破解。</span></div>
+        <div class="f"><b>什么时候改</b><span>换地图后改 initial x/y/yaw（在 launch 里传）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>排在 Nav2 之后 → launch 先崩、脚本还没发第一帧就被杀；declare_parameter 第三参数必须是 ParameterDescriptor</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/goto_goals.py python 节点 用 action 接口发 3 个目标点并记录 map/odom 双坐标轨迹 nav2 的标准调用方式：navigate_to_pose action。学生手点 rviz 与代码发目标是同一条链路。 换地图必须重算 goals（map 坐标系） 目标点写成世界坐标 → 落在中央块里 → status=6 aborted，车原地打转">
+      <div class="fh"><span class="idx">32</span><span class="path">pkg/src/nav_car/scripts/goto_goals.py</span><span class="kind">Python 节点</span><span class="lv l3" title="难度：★★★">★★★</span></div>
+      <p class="role">用 Action 接口发 3 个目标点并记录 map/odom 双坐标轨迹</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>Nav2 的标准调用方式：navigate_to_pose Action。学生手点 RViz 与代码发目标是同一条链路。</span></div>
+        <div class="f"><b>什么时候改</b><span>换地图必须重算 GOALS（map 坐标系）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>目标点写成世界坐标 → 落在中央块里 → status=6 ABORTED，车原地打转</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/map_goals.py python 节点 连通域分析 + 距离变换，从地图自动挑可通行目标点 避免学生手填坐标掉进墙里。修正了 pgm 图像 y 轴与地图坐标的翻转关系。 换地图后重新生成目标点 y 轴没翻转 → 目标点落在墙/障碍里">
+      <div class="fh"><span class="idx">33</span><span class="path">pkg/src/nav_car/scripts/map_goals.py</span><span class="kind">Python 节点</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">连通域分析 + 距离变换，从地图自动挑可通行目标点</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>避免学生手填坐标掉进墙里。修正了 PGM 图像 y 轴与地图坐标的翻转关系。</span></div>
+        <div class="f"><b>什么时候改</b><span>换地图后重新生成目标点</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>y 轴没翻转 → 目标点落在墙/障碍里</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/06_plots.py python 脚本 读 csv 画『规划路径 vs 实际轨迹』叠图，自动识别两种 csv 与坐标系 没有指标就没有进步。三个数字说话，不是『看起来好多了』。缺中文字体时自动切英文。 改配色、加指标（ate/rpe） csv 列名不匹配 → 空图；坐标系混用（map/odom）→ 轨迹整体偏移">
+      <div class="fh"><span class="idx">34</span><span class="path">pkg/src/nav_car/scripts/06_plots.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">读 CSV 画『规划路径 vs 实际轨迹』叠图，自动识别两种 CSV 与坐标系</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>没有指标就没有进步。三个数字说话，不是『看起来好多了』。缺中文字体时自动切英文。</span></div>
+        <div class="f"><b>什么时候改</b><span>改配色、加指标（ATE/RPE）</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>CSV 列名不匹配 → 空图；坐标系混用（map/odom）→ 轨迹整体偏移</span></div>
+      </div>
+    </article>    <article class="fc" data-ch="L08 建图导航" data-lv="★★" data-text="l08 建图导航 python 节点（司机与工具） pkg/src/nav_car/scripts/08_plot_growth.py python 脚本 把多张地图快照拼成对比图 + 覆盖率增长曲线 证明『地图是增量长出来的』，也给报告配图。 改快照张数、拼图布局 pgm 像素 y 轴向下、地图 y 轴向上 → 不翻转画面上下颠倒">
+      <div class="fh"><span class="idx">35</span><span class="path">pkg/src/nav_car/scripts/08_plot_growth.py</span><span class="kind">Python 脚本</span><span class="lv l2" title="难度：★★">★★</span></div>
+      <p class="role">把多张地图快照拼成对比图 + 覆盖率增长曲线</p>
+      <div class="fields">
+        <div class="f"><b>为什么需要 / 类比</b><span>证明『地图是增量长出来的』，也给报告配图。</span></div>
+        <div class="f"><b>什么时候改</b><span>改快照张数、拼图布局</span></div>
+        <div class="f warn"><b>改错的典型症状</b><span>PGM 像素 y 轴向下、地图 y 轴向上 → 不翻转画面上下颠倒</span></div>
+      </div>
+    </article>
+  </section>
+
+  <section id="symptom">
+    <div class="sh"><span class="num">04</span><h2>症状速查：看到现象，反查该动哪个文件</h2><p>学生最爱问『它不动/没图/报错了怎么办』。先在这里找现象，再回到第 03 节看那个文件的完整讲解。</p></div>
+    <table><thead><tr><th style="width:250px">相关文件</th><th>典型症状与排查方向</th></tr></thead><tbody>
+      <tr><td><code>00_install_deps.sh</code></td><td>跳过它 → gz: command not found / colcon: command not found / ModuleNotFoundError: mujoco</td></tr>
+      <tr><td><code>02_run_all.sh</code></td><td>无桌面时 Gazebo 相机不渲染 → 加 gui:=false，launch 会自动补 --headless-rendering</td></tr>
+      <tr><td><code>README.md</code></td><td>不看它直接跑 → 漏 source、漏装依赖、反复踩已记录的坑</td></tr>
+      <tr><td><code>requirements.txt</code></td><td>pip 装不上 → 换清华镜像；不要污染系统 Python，用 ~/mjvenv</td></tr>
+      <tr><td><code>README.md</code></td><td>跳过它 → 不知道每个实验『跑对了长什么样』</td></tr>
+      <tr><td><code>01_hello_sim.py</code></td><td>模型路径写错 → FileNotFoundError；MUJOCO_GL 没设 → 无桌面时渲染报错</td></tr>
+      <tr><td><code>02_viewer.py</code></td><td>SSH 里跑会崩（无 OpenGL）→ 无桌面请用 03_render_png.py</td></tr>
+      <tr><td><code>03_render_png.py</code></td><td>图全黑 → MuJoCo 默认 headlight 太暗，本包已把 ambient 提到 0.30</td></tr>
+      <tr><td><code>04_cartpole_balance.py</code></td><td>Kp 太大 → 高频抖振；Kd 太小 → 越摆越大</td></tr>
+      <tr><td><code>05_diffcar_drive.py</code></td><td>diffcar.xml 的 kv 给到 8 会炸（力矩 100+ N·m → NaN），定版 kv=1</td></tr>
+      <tr><td><code>06_arm_reach.py</code></td><td>逆解无解区 → 目标超出工作空间，轨迹会突然跳变</td></tr>
+      <tr><td><code>pendulum.xml</code></td><td>XML 注释里出现 -- 或嵌套 &lt;!-- → 解析直接报 not well-formed</td></tr>
+      <tr><td><code>cartpole.xml</code></td><td>执行器 force range 太小 → PD 再好也扶不住杆</td></tr>
+      <tr><td><code>diffcar.xml</code></td><td>kv/armature 配错 → 轮子 NaN，轨迹全是 0</td></tr>
+      <tr><td><code>arm2.xml</code></td><td>关节限位过窄 → 逆解目标不可达</td></tr>
+      <tr><td><code>README.md</code></td><td>不看它 → 相机黑屏、话题无数据时会怀疑人生</td></tr>
+      <tr><td><code>CMakeLists.txt</code></td><td>漏装目录 → 启动时 No such file or directory，但不会告诉你『没装』；脚本没可执行位 → ros2 run 找不到</td></tr>
+      <tr><td><code>bridge.yaml</code></td><td>话题名漏开头的 / → 两边对不上、静默无数据；方向写反 → 发指令车不动；gz 类型错 → Unsupported types</td></tr>
+      <tr><td><code>gz_lab.sdf</code></td><td>/camera/image 永远没有发布者 → 先查 gz-sim-sensors-system 插件在不在</td></tr>
+      <tr><td><code>model.sdf</code></td><td>type=continuous 关节在 Harmonic/DART 上等于固定件 → 车完全不动且不报错，改 revolute + limit</td></tr>
+      <tr><td><code>model.config</code></td><td>name 与 launch 里 create 的名字不一致 → 找不到模型</td></tr>
+      <tr><td><code>07_snap_gazebo.py</code></td><td>收不到图 → QoS 必须 BEST_EFFORT；RELIABLE 订阅配 BEST_EFFORT 发布 = 静默不匹配</td></tr>
+      <tr><td><code>README.md</code></td><td>不看它 → 容易把两个引擎的结论混着用</td></tr>
+      <tr><td><code>trace_circle.py</code></td><td>CSV 列名变了 → 解析出全 0；单位混淆（rad/s 当 deg/s）→ 半径差一个数量级</td></tr>
+      <tr><td><code>README.md</code></td><td>不看第七节 → 会遇到一模一样的坑，且错误信息完全指不到真凶</td></tr>
+      <tr><td><code>01_build_map.sh</code></td><td>地图长成放射状扇子 → TF 时间戳错配，查 odom_tf.py 与 transform_timeout</td></tr>
+      <tr><td><code>03_save_map.sh</code></td><td>Failed to spin map subscription → /map 是 volatile QoS，开 use_transient_local: true；命令卡住 → 加 timeout</td></tr>
+      <tr><td><code>04_publish_map.sh</code></td><td>只 configure 不 activate → /map 发布者仍为 0</td></tr>
+      <tr><td><code>05_navigate.sh</code></td><td>地图闪 + Timed out waiting for transform → 两个 TF 发布者同时存在</td></tr>
+      <tr><td><code>07_map_growth.sh</code></td><td>快照目录不存在 → 先 mkdir；PGM y 轴方向与图像坐标相反，拼图时注意翻转</td></tr>
+      <tr><td><code>08_rviz_astar.sh</code></td><td>RViz 只出 base_link → 缺 robot_state_publisher + joint_state_publisher</td></tr>
+      <tr><td><code>CMakeLists.txt</code></td><td>No such file or directory 但错误信息不说『没装』；脚本没执行位 → ros2 run 失败</td></tr>
+      <tr><td><code>slam_params.yaml</code></td><td>transform_timeout=0 → 放射状扇子；use_transient_local=false → map_saver 存不出图</td></tr>
+      <tr><td><code>slam_params_noloop.yaml</code></td><td>忘切回主版本 → 大场景下漂移没人拉回来</td></tr>
+      <tr><td><code>nav2_params.yaml</code></td><td>robot_radius 太大 → 窄走廊过不去；太小 → 蹭墙；timeout 5 → MPPI 激活失败</td></tr>
+      <tr><td><code>nav_bridge.yaml</code></td><td>擅自取消注释 → 地图长成放射状扇子；方向写反 → 车不动</td></tr>
+      <tr><td><code>nav_demo.launch.py</code></td><td>&#x27;false&#x27; → launch 崩；use_localization=&#x27;False&#x27; → map_server/AMCL 都不起；初始位姿排在 Nav2 之后 → 死锁</td></tr>
+      <tr><td><code>publish_map.launch.py</code></td><td>只 configure 不 activate → /map 没人发</td></tr>
+      <tr><td><code>nav_map.pgm</code></td><td>只有 pgm 没有 yaml → map_server 拒绝加载</td></tr>
+      <tr><td><code>nav_map.yaml</code></td><td>文件名与 pgm 不一致 → 加载失败；origin 错 → 车出生在墙里</td></tr>
+      <tr><td><code>model.sdf</code></td><td>frame_id 对不上 → slam_toolbox 刷 Message Filter dropping message；publish_odom_tf 别开</td></tr>
+      <tr><td><code>model.config</code></td><td>name 与 launch create 的名字不一致 → 找不到模型</td></tr>
+      <tr><td><code>nav_world.sdf</code></td><td>做成对称走廊 → SLAM 把东走廊认成南走廊，地图长拖影</td></tr>
+      <tr><td><code>nav_car.urdf</code></td><td>少 base_footprint → AMCL 报 target_frame does not exist；laser_joint 漏写 → 地图空白</td></tr>
+      <tr><td><code>nav.rviz</code></td><td>只显示 base_link → 缺 robot_state_publisher + joint_state_publisher</td></tr>
+      <tr><td><code>nav_astar.rviz</code></td><td>看不到路径 → 检查全局代价地图是否启用、Planner 是否激活</td></tr>
+      <tr><td><code>auto_explore.py</code></td><td>航点用世界坐标、里程计原点在出生点 → 必须启动时自校准；不主动 SystemExit → shell 永久卡死</td></tr>
+      <tr><td><code>odom_tf.py</code></td><td>用 /odom 时间戳 → 与 scan 差最多 620 ms → 地图放射状拖影 / 7.2° 转角误差</td></tr>
+      <tr><td><code>set_initial_pose.py</code></td><td>排在 Nav2 之后 → launch 先崩、脚本还没发第一帧就被杀；declare_parameter 第三参数必须是 ParameterDescriptor</td></tr>
+      <tr><td><code>goto_goals.py</code></td><td>目标点写成世界坐标 → 落在中央块里 → status=6 ABORTED，车原地打转</td></tr>
+      <tr><td><code>map_goals.py</code></td><td>y 轴没翻转 → 目标点落在墙/障碍里</td></tr>
+      <tr><td><code>06_plots.py</code></td><td>CSV 列名不匹配 → 空图；坐标系混用（map/odom）→ 轨迹整体偏移</td></tr>
+      <tr><td><code>08_plot_growth.py</code></td><td>PGM 像素 y 轴向下、地图 y 轴向上 → 不翻转画面上下颠倒</td></tr>
+    </tbody></table>
+  </section>
+
+  <section id="download">
+    <div class="sh"><span class="num">05</span><h2>带走离线版</h2><p>同一份内容还有 Excel 版，可按掌握程度筛选、打印或带进课堂。</p></div>
+    <div class="g2">
+      <div class="card"><h3>📊 Excel 逐文件讲解手册</h3><p>8 个字段逐文件列出，含总览、学习顺序、症状速查三个辅助表，可按章节/难度/类型筛选。</p><p><a class="btn" href="downloads/ROS2_WORKSPACE_FILE_GUIDE_20261128.xlsx" download>下载 xlsx</a></p></div>
+      <div class="card"><h3>📦 两个工作空间源码包</h3><p>对着本页讲文件时，学生手里要有包。L07 / L08 两个 ZIP 都在成果大屏的下载区。</p><p><a class="btn b" href="index.html#dl">去成果大屏下载 →</a></p></div>
+    </div>
+  </section>
+
+  <footer>
+    内容来源：<code>output/mj_gz/pkg</code> 与 <code>output/slam_nav/pkg</code> 的真实文件（含文件内注释），不是通用 ROS 教程。整理于 2026-11-28。
+    数据与 <code>ROS2_WORKSPACE_FILE_GUIDE_20261128.xlsx</code> 同源生成，改讲解请改 <code>.workspace_guide_ref/data.py</code> 后重新生成。
+  </footer>
+</div>
+<script>
+(function(){
+  const q=document.getElementById('q'), cnt=document.getElementById('cnt');
+  const cards=[...document.querySelectorAll('.fc')];
+  const state={ch:'all',lv:'all'};
+  function apply(){
+    const term=(q.value||'').trim().toLowerCase();
+    let n=0;
+    cards.forEach(c=>{
+      const okCh=state.ch==='all'||c.dataset.ch.includes(state.ch);
+      const okLv=state.lv==='all'||c.dataset.lv===state.lv;
+      const okQ=!term||c.dataset.text.includes(term);
+      const show=okCh&&okLv&&okQ;
+      c.classList.toggle('hide',!show);
+      if(show)n++;
+    });
+    cnt.textContent='显示 '+n+' / '+cards.length;
+  }
+  q.addEventListener('input',apply);
+  document.querySelectorAll('.fbtn').forEach(b=>b.addEventListener('click',()=>{
+    const f=b.dataset.f;
+    document.querySelectorAll('.fbtn[data-f="'+f+'"]').forEach(x=>x.classList.remove('on'));
+    b.classList.add('on'); state[f]=b.dataset.v; apply();
+  }));
+})();
+</script>
+</body>
+</html>

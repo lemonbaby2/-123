@@ -1,0 +1,30 @@
+==============================================================
+ ROS 2 课程全量验证 · 2026-12-01 04:16:48
+ 主机: spark-a8d2   架构: aarch64
+==============================================================
+
+【第 8-9 章】SLAM 建图 + slam_toolbox   (ROS_DOMAIN_ID=48)
+  ✅ PASS  slam_toolbox 状态 = active [3]
+  ✅ PASS  /map 分辨率 0.05000000074505806 m/px，尺寸 260x222
+  ✅ PASS  /scan 频率 9.598 Hz
+  ✅ PASS  TF map -> base_link 可查询
+  ✅ PASS  活动节点数 8
+
+【第 10 章】3D 重建与语义建图   (ROS_DOMAIN_ID=50)
+  ✅ PASS  /recon_stats 体素累积 288586（> 50000）
+  ✅ PASS  语义分类正常，wall=193780 点
+    语义明细: data: total=288586 ground=65909 wall=193780 barrel=7521 block=3852 other=17524
+---
+  ✅ PASS  /camera/depth_image 3.589 Hz
+
+【第 11 章】MoveIt2 + ros2_control   (ROS_DOMAIN_ID=49)
+  ✅ PASS  controllers active 数 = 3
+    panda_hand_controller   position_controllers/GripperActionController           active
+    joint_state_broadcaster joint_state_broadcaster/JointStateBroadcaster          active
+    panda_arm_controller    joint_trajectory_controller/JointTrajectoryController  active
+  ✅ PASS  /plan_kinematic_path 服务在位
+
+==============================================================
+ 结果：PASS=10  FAIL=0
+ ✅ 全部验证通过
+==============================================================

@@ -1,0 +1,35 @@
+# 第09周 桥接配置（对应手册 E4：话题多时用 yaml 集中管理）
+#
+# 用法：
+#   ros2 run ros_gz_bridge parameter_bridge --ros-args -p config_file:=config/bridge.yaml
+#
+# 四个字段的含义：
+#   ros_topic_name  ROS 2 侧话题名（可以随意改名，比如改成 /gz/pose）
+#   gz_topic_name   Gazebo 侧话题名（必须和世界里的完全一致，含 world 名）
+#   ros_type_name   ROS 2 消息类型，格式 <包>/msg/<类型>
+#   gz_type_name    gz 消息类型，格式 gz.msgs.<类型>
+#   direction       GZ_TO_ROS | ROS_TO_GZ | BIDIRECTIONAL
+#
+# ⚠ 缩进只能用空格，用 Tab 会解析失败且报错很难懂。
+- ros_topic_name: "/clock"
+  gz_topic_name: "/clock"
+  ros_type_name: "rosgraph_msgs/msg/Clock"
+  gz_type_name: "gz.msgs.Clock"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/world/course_world/dynamic_pose/info"
+  gz_topic_name: "/world/course_world/dynamic_pose/info"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+- ros_topic_name: "/world/course_world/pose/info"
+  gz_topic_name: "/world/course_world/pose/info"
+  ros_type_name: "tf2_msgs/msg/TFMessage"
+  gz_type_name: "gz.msgs.Pose_V"
+  direction: GZ_TO_ROS
+
+# ★ 不要桥 /world/course_world/scene/info：
+#   实测 ros_gz_bridge 1.0.22 对 gz.msgs.Scene -> ros_gz_interfaces/msg/Scene
+#   报 "No template specialization for the pair"，桥接进程会刷 WARN。
+#   本节只需要 clock + 位姿，多余的一条只会让学生以为坏了。

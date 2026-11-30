@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A* 路径规划算法 · 交互演示</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#1c2330;--line:#2b3440;
+ --tx:#e6edf3;--tx2:#9aa7b4;--ac:#3fb950;--ac2:#58a6ff;--warn:#d29922;--err:#f85149;--pur:#a371f7}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--tx);font-family:"Microsoft YaHei","PingFang SC","Segoe UI",sans-serif}
+header{position:sticky;top:0;z-index:20;background:rgba(13,17,23,.95);backdrop-filter:blur(10px);
+ border-bottom:1px solid var(--line);padding:13px 0}
+.hd{max-width:1420px;margin:0 auto;padding:0 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{font-size:19px;font-weight:700}.logo b{color:var(--ac)}
+.hd nav{display:flex;gap:6px;margin-left:auto;flex-wrap:wrap}
+.hd nav a{padding:5px 12px;border-radius:7px;background:var(--panel);border:1px solid var(--line);
+ font-size:13px;color:var(--tx2)}.hd nav a:hover{border-color:var(--ac2);color:var(--ac2)}
+.hd nav a.on{background:var(--ac2);color:#06121f;border-color:var(--ac2);font-weight:600}
+main{max-width:1420px;margin:0 auto;padding:20px}
+.wrap{display:grid;grid-template-columns:1fr 330px;gap:16px}
+@media(max-width:980px){.wrap{grid-template-columns:1fr}}
+canvas{width:100%;display:block;background:#05080c;border:1px solid var(--line);border-radius:10px;cursor:crosshair}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:15px 17px;margin-bottom:14px}
+.panel h3{font-size:14px;margin-bottom:11px;color:var(--ac2);letter-spacing:.3px}
+.row{display:flex;align-items:center;gap:10px;margin-bottom:11px;font-size:13px}
+.row label{flex:0 0 92px;color:var(--tx2)}
+.row input[type=range]{flex:1;accent-color:var(--ac2)}
+.row .v{flex:0 0 52px;text-align:right;font-family:Consolas,monospace;color:var(--ac)}
+.btn{padding:8px 13px;border-radius:7px;background:var(--ac2);color:#06121f;border:none;
+ font-weight:600;font-size:13px;cursor:pointer;font-family:inherit}
+.btn:hover{background:#79c0ff}
+.btn.g{background:var(--ac)}.btn.g:hover{background:#4ac961}
+.btn.r{background:var(--err);color:#fff}.btn.r:hover{background:#ff6b63}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:4px}
+.st{background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.st b{display:block;font-size:19px;color:var(--ac);line-height:1.3}
+.st span{font-size:11.5px;color:var(--tx2)}
+.lg{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--tx2);margin-top:11px}
+.lg i{display:inline-block;width:13px;height:13px;border-radius:3px;margin-right:5px;vertical-align:-2px}
+.note{background:var(--panel2);border-left:3px solid var(--warn);padding:11px 14px;border-radius:0 8px 8px 0;
+ font-size:12.8px;color:var(--tx2);line-height:1.7;margin-top:12px}
+.note b{color:var(--tx)}
+.note.ok{border-left-color:var(--ac)}
+code{background:#0b0f14;border:1px solid var(--line);padding:1px 5px;border-radius:4px;
+ font-family:Consolas,monospace;font-size:12px;color:#79c0ff}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+th,td{border:1px solid var(--line);padding:6px 9px;text-align:left}
+th{background:var(--panel2);font-weight:600}
+td.c{text-align:center}
+.foot{text-align:center;color:var(--tx2);font-size:12.5px;padding:22px 0}
+</style>
+</head>
+<body>
+<header><div class="hd">
+  <div class="logo">A* 路径规划 · <b>交互演示</b></div>
+  <nav>
+    <a href="index.html">← 返回大屏</a>
+    <a href="#" class="on">A* 交互演示</a>
+    <a href="https://docs.ros.org/en/jazzy/" target="_blank">Nav2 文档</a>
+  </nav>
+</div></header>
+
+<main>
+<div class="wrap">
+<div>
+  <div class="btns">
+    <button class="btn g" id="run">▶ 运行 A*</button>
+    <button class="btn" id="step">⏭ 单步扩展</button>
+    <button class="btn" id="reset">↺ 重置</button>
+    <button class="btn" id="rnd">🎲 随机地图</button>
+    <button class="btn r" id="clr">🧹 清空地图</button>
+  </div>
+  <canvas id="cv" width="1120" height="700"></canvas>
+  <div class="lg">
+    <span><i style="background:#1f6feb"></i>已扩展(close)</span>
+    <span><i style="background:#3d8b37"></i>在 open 表中</span>
+    <span><i style="background:#d29922"></i>最终路径</span>
+    <span><i style="background:#e8e8e8"></i>起点 / 终点</span>
+    <span><i style="background:#2b3440"></i>障碍</span>
+    <span style="margin-left:auto">操作：<b>左键</b>设起点 · <b>右键</b>设终点 · <b>中键/拖动</b>画墙</span>
+  </div>
+  <div class="note">
+    <b>看什么：</b>
+    ① <b>启发式权重</b>滑到 1.0 是标准 A*（可采纳启发式，保证最优路径）；
+       调到 1.5~2.0 就变成"加权 A*"，扩展节点数骤降，但路径可能变长 —— 这是工业界最常用的折中。
+    ② <b>8 邻域 vs 4 邻域</b>：对角移动的代价要不要乘 √2，直接决定路径"斜不斜"。
+    ③ 绿色（open 表）是还没扩展但已被发现���点，蓝色是已扩展的点。
+       A* 之所以快，就是因为它<b>沿着 f 值最小的方向优先扩展</b>，
+       而不像 Dijkstra 那样"一圈一圈往外扩"。
+  </div>
+</div>
+
+<div>
+  <div class="panel">
+    <h3>运行统计</h3>
+    <div class="stat">
+      <div class="st"><b id="s_open">0</b><span>open 表大小</span></div>
+      <div class="st"><b id="s_close">0</b><span>已扩展节点</span></div>
+      <div class="st"><b id="s_len">0</b><span>路径长度(格)</span></div>
+      <div class="st"><b id="s_ms">0</b><span>耗时(ms)</span></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h3>算法参数</h3>
+    <div class="row"><label>启发式权重</label><input type="range" id="hw" min="1" max="3" step="0.1" value="1"><span class="v" id="hwv">1.0</span></div>
+    <div class="row"><label>障碍密度</label><input type="range" id="dn" min="0" max="30" step="1" value="6"><span class="v" id="dnv">6%</span></div>
+    <div class="row"><label>地图列数</label><input type="range" id="cw" min="40" max="200" step="10" value="140"><span class="v" id="cwv">140</span></div>
+    <div class="row"><label>对角代价</label><input type="range" id="dg" min="1" max="2" step="0.05" value="1.414"><span class="v" id="dgv">1.41</span></div>
+    <div class="row"><label>移动方式</label><input type="range" id="mv" min="4" max="8" step="1" value="8"><span class="v" id="mvv">8 邻域</span></div>
+    <div class="row" style="margin-bottom:0"><label>动画速度</label><input type="range" id="sp" min="0" max="100" step="5" value="40"><span class="v" id="spv">40</span></div>
+  </div>
+
+  <div class="panel">
+    <h3>Nav2 里的对应关系</h3>
+    <table>
+      <thead><tr><th>本演示</th><th>Nav2 / slam_toolbox</th></tr></thead>
+      <tbody>
+        <tr><td>地图（障碍格）</td><td><code>nav_msgs/msg/OccupancyGrid</code></td></tr>
+        <tr><td>起点 / 终点</td><td><code>/initialpose</code> · <code>/goal_pose</code></td></tr>
+        <tr><td>A* 搜索</td><td><code>planner_server</code> · Smac 2D A*</td></tr>
+        <tr><td>路径</td><td><code>/plan</code>（RViz 里青色粗线）</td></tr>
+        <tr><td>代价地图膨胀</td><td><code>/global_costmap/costmap</code></td></tr>
+        <tr><td>路径跟踪</td><td><code>controller_server</code>（DWB / MPPI）</td></tr>
+      </tbody>
+    </table>
+    <div class="note ok" style="margin-top:11px">
+      <b>本演示与课件源码的关系：</b>
+      课件第 8.6.3 节的 <code>Astar.py</code> 是 Python 版实现（g/h/f、8 邻域、可回溯路径）。
+      本页是同一套算法的<b>浏览器版</b>，好处是能<b>一步一步看它怎么扩展</b> ——
+      Python 版跑完只给一张结果图，看不到中间过程。
+    </div>
+  </div>
+</div>
+</div>
+</main>
+<div class="foot">A* 交互演示 · 浏览器原生实现，无外部依赖</div>
+
+<script>
+(function(){
+'use strict';
+const cv=document.getElementById('cv'), ctx=cv.getContext('2d');
+const CELL=8;                                   // 每格像素
+let cols=140, rows=80;
+let grid=null, openSet=[], closeSet=[], gScore=null, cameFrom=null;
+let sx=-1,sy=-1,gx=-1,gy=-1, running=false, timer=null, expanded=0, t0=0, path=[];
+
+function reset(){
+  openSet=[]; closeSet=[]; expanded=0; path=[]; running=false;
+  if(timer){clearTimeout(timer); timer=null;}
+  gScore={}; cameFrom={};
+  upd();
+}
+function newGrid(c,density){
+  cols=c; rows=Math.max(20,Math.round(c*0.58));
+  cv.width=cols*CELL; cv.height=rows*CELL;
+  grid=new Uint8Array(cols*rows);
+  const d=density/100;
+  for(let i=0;i<grid.length;i++) grid[i]=Math.random()<d?1:0;
+  // 清出起点终点附近
+  sx=3; sy=3; gx=cols-4; gy=rows-4;
+  grid[sy*cols+sx]=0; grid[gy*cols+gx]=0;
+  for(let y=sy-2;y<=sy+2;y++)for(let x=sx-2;x<=sx+2;x++)
+    if(x>=0&&y>=0&&x<cols&&y<rows) grid[y*cols+x]=0;
+  for(let y=gy-2;y<=gy+2;y++)for(let x=gx-2;x<=gx+2;x++)
+    if(x>=0&&y>=0&&x<cols&&y<rows) grid[y*cols+x]=0;
+  reset();
+}
+function key(x,y){return y*cols+x;}
+function isWall(x,y){
+  if(x<0||y<0||x>=cols||y>=rows) return true;
+  return grid[key(x,y)]===1;
+}
+function heuristic(x,y){
+  const dx=Math.abs(x-gx), dy=Math.abs(y-gy);
+  // 对角移动代价可配时用切比雪夫式，否则欧氏
+  const dg=parseFloat(document.getElementById('dg').value);
+  let h;
+  if(dg<1.2) h=(dx+dy); else h=Math.max(dx,dy)+(Math.SQRT2-1)*Math.min(dx,dy);
+  return h*parseFloat(document.getElementById('hw').value);
+}
+function neighbors(x,y){
+  const out=[], mv=parseInt(document.getElementById('mv').value);
+  const dg=parseFloat(document.getElementById('dg').value);
+  const dirs8=[[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]];
+  const dirs4=dirs8.slice(0,4);
+  const dirs=mv===8?dirs8:dirs4;
+  for(const d of dirs){
+    const nx=x+d[0], ny=y+d[1];
+    if(isWall(nx,ny)) continue;
+    // 8 邻域下禁止"穿角"（两个正交邻格都是墙时不许斜穿）
+    if(mv===8 && d[0]!==0 && d[1]!==0){
+      if(isWall(x+d[0],y) || isWall(x,y+d[1])) continue;
+    }
+    const cost=(d[0]!==0&&d[1]!==0)?dg:1;
+    out.push([nx,ny,cost]);
+  }
+  return out;
+}
+function startSearch(){
+  if(sx<0||gx<0){ alert('请先左键设起点、右键设终点'); return; }
+  reset();
+  t0=performance.now();
+  gScore[key(sx,sy)]=0;
+  openSet.push([sx,sy]);
+  running=true;
+  tick();
+}
+function tick(){
+  if(!running) return;
+  let best=-1, bi=-1;
+  for(let i=0;i<openSet.length;i++){
+    const f=gScore[key(openSet[i][0],openSet[i][1])]+heuristic(openSet[i][0],openSet[i][1]);
+    const bf=bi<0?-1:(gScore[key(openSet[bi][0],openSet[bi][1])]+heuristic(openSet[bi][0],openSet[bi][1]));
+    if(bf<0||f<bf){bi=i;}
+  }
+  if(bi<0){ running=false; upd(); return; }
+  const cur=openSet.splice(bi,1)[0];
+  const cx=cur[0], cy=cur[1];
+  if(cx===gx&&cy===gy){ running=false; buildPath(); upd(); return; }
+  closeSet.push(cur); expanded++;
+  for(const [nx,ny,cost] of neighbors(cx,cy)){
+    const k=key(nx,ny);
+    const tentative=gScore[k(cx,cy)]+cost;
+    if(gScore[k(nx,ny)]===undefined || tentative<gScore[k(nx,ny)]){
+      gScore[k(nx,ny)]=tentative;
+      cameFrom[k(nx,ny)]=[cx,cy];
+      const ei=openSet.findIndex(p=>p[0]===nx&&p[1]===ny);
+      if(ei<0) openSet.push([nx,ny]); else openSet[ei]=[nx,ny];
+    }
+  }
+  upd();
+  const sp=parseInt(document.getElementById('sp').value);
+  if(sp<=0){ running=false; upd(); return; }
+  timer=setTimeout(tick, 100-sp);
+}
+function buildPath(){
+  path=[];
+  let x=gx,y=gy;
+  while(x!==sx||y!==sy){
+    path.push([x,y]);
+    const p=cameFrom[key(x,y)];
+    if(!p) break;
+    x=p[0]; y=p[1];
+  }
+  path.push([sx,sy]);
+  path.reverse();
+}
+function upd(){
+  ctx.fillStyle='#05080c'; ctx.fillRect(0,0,cv.width,cv.height);
+  // 障碍
+  ctx.fillStyle='#2b3440';
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++)
+    if(grid[key(x,y)]===1) ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+  // 已扩展
+  ctx.fillStyle='#1f6feb';
+  for(const [x,y] of closeSet) ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+  // open
+  ctx.fillStyle='#3d8b37';
+  for(const [x,y] of openSet) ctx.fillRect(x*CELL,y*CELL,CELL,CELL);
+  // 路径
+  if(path.length){
+    ctx.strokeStyle='#d29922'; ctx.lineWidth=2.4;
+    ctx.beginPath();
+    path.forEach(([x,y],i)=>{ i?ctx.lineTo(x*CELL+CELL/2,y*CELL+CELL/2)
+                              :ctx.moveTo(x*CELL+CELL/2,y*CELL+CELL/2); });
+    ctx.stroke();
+  }
+  // 起点终点
+  if(sx>=0){ctx.fillStyle='#e8e8e8';ctx.fillRect(sx*CELL,sy*CELL,CELL,CELL);}
+  if(gx>=0){ctx.fillStyle='#ff7b72';ctx.fillRect(gx*CELL,gy*CELL,CELL,CELL);}
+
+  document.getElementById('s_open').textContent=openSet.length;
+  document.getElementById('s_close').textContent=expanded;
+  let len=0;
+  for(let i=1;i<path.length;i++){
+    len+=Math.hypot(path[i][0]-path[i-1][0], path[i][1]-path[i-1][1]);
+  }
+  document.getElementById('s_len').textContent=len.toFixed(1);
+  document.getElementById('s_ms').textContent=(performance.now()-t0).toFixed(0);
+}
+cv.addEventListener('contextmenu',e=>e.preventDefault());
+cv.addEventListener('mousedown',e=>{
+  const r=cv.getBoundingClientRect();
+  const x=Math.floor((e.clientX-r.left)*cv.width/r.width/CELL);
+  const y=Math.floor((e.clientY-r.top)*cv.height/r.height/CELL);
+  if(x<0||y<0||x>=cols||y>=rows) return;
+  if(e.button===0){ sx=x; sy=y; grid[key(x,y)]=0; reset(); }
+  else if(e.button===2){ gx=x; gy=y; grid[key(x,y)]=0; reset(); }
+  else if(e.button===1){ grid[key(x,y)]=1; upd(); }
+});
+// 滑块联动
+function bind(id,vid,fmt,cb){
+  const el=document.getElementById(id), out=document.getElementById(vid);
+  const f=()=>{ out.textContent=fmt(el.value); if(cb)cb(el.value); };
+  el.addEventListener('input',f); f();
+}
+bind('hw','hwv',v=>parseFloat(v).toFixed(1));
+bind('dn','dnv',v=>v+'%');
+bind('cw','cwv',v=>v, v=>newGrid(parseInt(v), parseInt(document.getElementById('dn').value)));
+bind('dg','dgv',v=>parseFloat(v).toFixed(2));
+bind('mv','mvv',v=>v===8?'8 邻域':'4 邻域');
+bind('sp','spv',v=>v);
+
+document.getElementById('run').onclick=startSearch;
+document.getElementById('step').onclick=()=>{
+  if(!running){ if(sx<0||gx<0){alert('请先设置起点和终点');return;}
+    reset(); t0=performance.now(); gScore[key(sx,sy)]=0; openSet.push([sx,sy]); running=true; }
+  tick(); running=false;
+};
+document.getElementById('reset').onclick=reset;
+document.getElementById('rnd').onclick=()=>newGrid(parseInt(document.getElementById('cw').value),
+                                                parseInt(document.getElementById('dn').value));
+document.getElementById('clr').onclick=()=>{
+  grid.fill(0); sx=3;sy=3;gx=cols-4;gy=rows-4; reset();
+};
+document.getElementById('dn').addEventListener('change',()=>newGrid(
+  parseInt(document.getElementById('cw').value), parseInt(document.getElementById('dn').value)));
+
+newGrid(140, 6);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<?xml-model href="http://download.ros.org/schema/package_format3.xsd" schematypens="http://www.w3.org/2001/XMLSchema"?>
+<!--
+  package.xml —— ROS 2 包的「身份证」。
+  build 的时候 colcon 先读它，决定依赖装不装、build type 用哪个。
+  <depend> 里写的东西没装，colcon 会直接报 "package not found"。
+-->
+<package format="3">
+  <name>gz_lab</name>
+  <version>1.0.0</version>
+  <description>MuJoCo × Gazebo 双引擎课程：Gazebo 侧实验包（世界 + 差速车 + bridge + 驱动节点）</description>
+  <maintainer email="course@example.edu">智造实验室</maintainer>
+  <license>Apache-2.0</license>
+
+  <buildtool_depend>ament_cmake</buildtool_depend>
+
+  <!-- 运行期依赖：桥、仿真起停、消息类型 -->
+  <exec_depend>ros_gz_sim</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>rosgraph_msgs</exec_depend>
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>rclpy</exec_depend>
+  <exec_depend>ament_index_python</exec_depend>
+
+  <export>
+    <build_type>ament_cmake</build_type>
+  </export>
+</package>

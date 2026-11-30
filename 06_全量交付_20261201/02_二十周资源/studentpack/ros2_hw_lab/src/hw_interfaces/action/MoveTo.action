@@ -1,0 +1,16 @@
+# 目标：机器人要到达的目标点
+float64 target_x
+float64 target_y
+float64 speed        # 每步移动的距离（米/步）
+---
+# 结果
+bool success
+float64 elapsed      # 总耗时（秒）
+float64 final_x
+float64 final_y
+---
+# 反馈：运动过程中的实时位置（作业要求"带有实时位置反馈"）
+float64 current_x
+float64 current_y
+float64 distance     # 距目标的剩余距离
+float64 progress     # 0.0 ~ 1.0 的进度

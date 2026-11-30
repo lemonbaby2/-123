@@ -1,0 +1,201 @@
+<?xml version="1.0"?>
+<!-- 课程演示机器人 demo_bot：全图元建模（box/cylinder/sphere），不依赖贴图，
+     用于第 08 周 URDF / Xacro 与 RViz 可视化教学。
+     结构：差速底盘 + 两驱动轮 + 万向轮 + LiDAR + 相机 + 二连杆机械臂 + 夹爪 -->
+<robot name="demo_bot">
+
+  <material name="body_blue"><color rgba="0.16 0.42 0.72 1"/></material>
+  <material name="tire_black"><color rgba="0.12 0.13 0.15 1"/></material>
+  <material name="hub_gray"><color rgba="0.72 0.75 0.78 1"/></material>
+  <material name="lidar_red"><color rgba="0.85 0.24 0.18 1"/></material>
+  <material name="cam_green"><color rgba="0.15 0.66 0.42 1"/></material>
+  <material name="arm_orange"><color rgba="0.96 0.62 0.16 1"/></material>
+  <material name="arm_steel"><color rgba="0.78 0.81 0.85 1"/></material>
+
+  <link name="base_footprint"/>
+
+  <link name="base_link">
+    <visual>
+      <origin xyz="0 0 0.09"/>
+      <geometry><box size="0.36 0.30 0.12"/></geometry>
+      <material name="body_blue"/>
+    </visual>
+    <collision>
+      <origin xyz="0 0 0.09"/>
+      <geometry><box size="0.36 0.30 0.12"/></geometry>
+    </collision>
+    <inertial>
+      <mass value="3.0"/>
+      <inertia ixx="0.03" iyy="0.04" izz="0.05" ixy="0" ixz="0" iyz="0"/>
+    </inertial>
+  </link>
+  <joint name="base_joint" type="fixed">
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+    <origin xyz="0 0 0.05"/>
+  </joint>
+
+  <!-- 两驱动轮 -->
+  <link name="wheel_left">
+    <visual>
+      <origin rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.065" length="0.04"/></geometry>
+      <material name="tire_black"/>
+    </visual>
+    <visual>
+      <origin rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.028" length="0.042"/></geometry>
+      <material name="hub_gray"/>
+    </visual>
+  </link>
+  <joint name="wheel_left_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="wheel_left"/>
+    <origin xyz="0 0.17 0.02"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <link name="wheel_right">
+    <visual>
+      <origin rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.065" length="0.04"/></geometry>
+      <material name="tire_black"/>
+    </visual>
+    <visual>
+      <origin rpy="1.5708 0 0"/>
+      <geometry><cylinder radius="0.028" length="0.042"/></geometry>
+      <material name="hub_gray"/>
+    </visual>
+  </link>
+  <joint name="wheel_right_joint" type="continuous">
+    <parent link="base_link"/>
+    <child link="wheel_right"/>
+    <origin xyz="0 -0.17 0.02"/>
+    <axis xyz="0 1 0"/>
+  </joint>
+
+  <!-- 万向轮 -->
+  <link name="caster_link">
+    <visual>
+      <geometry><sphere radius="0.028"/></geometry>
+      <material name="hub_gray"/>
+    </visual>
+  </link>
+  <joint name="caster_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="caster_link"/>
+    <origin xyz="0.14 0 0.005"/>
+  </joint>
+
+  <!-- LiDAR -->
+  <link name="laser_link">
+    <visual>
+      <origin xyz="0 0 0.035"/>
+      <geometry><cylinder radius="0.045" length="0.05"/></geometry>
+      <material name="lidar_red"/>
+    </visual>
+  </link>
+  <joint name="laser_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="laser_link"/>
+    <origin xyz="-0.04 0 0.15"/>
+  </joint>
+
+  <!-- 相机 -->
+  <link name="camera_link">
+    <visual>
+      <geometry><box size="0.04 0.09 0.04"/></geometry>
+      <material name="cam_green"/>
+    </visual>
+  </link>
+  <joint name="camera_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="camera_link"/>
+    <origin xyz="0.185 0 0.13"/>
+  </joint>
+
+  <!-- 二连杆机械臂 -->
+  <link name="arm_base">
+    <visual>
+      <origin xyz="0 0 0.02"/>
+      <geometry><cylinder radius="0.05" length="0.04"/></geometry>
+      <material name="arm_steel"/>
+    </visual>
+  </link>
+  <joint name="arm_base_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="arm_base"/>
+    <origin xyz="0.06 0 0.15"/>
+  </joint>
+
+  <link name="arm_link1">
+    <visual>
+      <origin xyz="0 0 0.11"/>
+      <geometry><cylinder radius="0.028" length="0.22"/></geometry>
+      <material name="arm_orange"/>
+    </visual>
+  </link>
+  <joint name="arm_joint1" type="revolute">
+    <parent link="arm_base"/>
+    <child link="arm_link1"/>
+    <origin xyz="0 0 0.04"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-1.8" upper="1.8" effort="20" velocity="2.0"/>
+  </joint>
+
+  <link name="arm_link2">
+    <visual>
+      <origin xyz="0 0 0.09"/>
+      <geometry><cylinder radius="0.022" length="0.18"/></geometry>
+      <material name="arm_steel"/>
+    </visual>
+  </link>
+  <joint name="arm_joint2" type="revolute">
+    <parent link="arm_link1"/>
+    <child link="arm_link2"/>
+    <origin xyz="0 0 0.22"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="-2.2" upper="2.2" effort="20" velocity="2.0"/>
+  </joint>
+
+  <link name="gripper_base">
+    <visual>
+      <geometry><box size="0.05 0.09 0.03"/></geometry>
+      <material name="arm_orange"/>
+    </visual>
+  </link>
+  <joint name="gripper_joint" type="fixed">
+    <parent link="arm_link2"/>
+    <child link="gripper_base"/>
+    <origin xyz="0 0 0.19"/>
+  </joint>
+
+  <link name="gripper_left">
+    <visual>
+      <geometry><box size="0.02 0.012 0.07"/></geometry>
+      <material name="tire_black"/>
+    </visual>
+  </link>
+  <joint name="gripper_left_joint" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="gripper_left"/>
+    <origin xyz="0 0.03 0.04"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0" upper="0.03" effort="10" velocity="0.1"/>
+  </joint>
+
+  <link name="gripper_right">
+    <visual>
+      <geometry><box size="0.02 0.012 0.07"/></geometry>
+      <material name="tire_black"/>
+    </visual>
+  </link>
+  <joint name="gripper_right_joint" type="prismatic">
+    <parent link="gripper_base"/>
+    <child link="gripper_right"/>
+    <origin xyz="0 -0.03 0.04"/>
+    <axis xyz="0 1 0"/>
+    <limit lower="0" upper="0.03" effort="10" velocity="0.1"/>
+  </joint>
+
+</robot>

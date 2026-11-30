@@ -1,0 +1,27 @@
+# =============================================================================
+# requirements.txt —— MuJoCo 侧的 Python 依赖
+# =============================================================================
+# 安装（推荐用 venv，不要污染系统 Python）：
+#     python3 -m venv ~/mjvenv
+#     ~/mjvenv/bin/pip install -r requirements.txt
+#
+# 国内网络加速：
+#     ~/mjvenv/bin/pip install -i https://pypi.tuna.tsinghua.edu.cn/simple -r requirements.txt
+# =============================================================================
+
+# --- 核心：物理引擎本体 ---
+mujoco>=3.1.0            # 3.1 起 render API 稳定；2.3 也能跑但 Renderer 接口有差异
+                        # ★ 版本太老（<2.3）没有 mujoco.Renderer，出不了图
+
+# --- 数值计算：所有脚本都要用 numpy 存位姿/矩阵 ---
+numpy>=1.24.0
+
+# --- 画图：04/05/06 三个脚本都会 import matplotlib ---
+matplotlib>=3.6.0
+
+# --- 图像处理：MuJoCo 离屏渲染存 PNG 用（也可只用 matplotlib 存） ---
+pillow>=9.0.0
+
+# --- 视频合成（可选，把 PNG 序列转 mp4） ---
+# imageio>=2.25.0
+# imageio-ffmpeg>=0.4.8

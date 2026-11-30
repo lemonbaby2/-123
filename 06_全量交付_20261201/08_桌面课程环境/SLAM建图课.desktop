@@ -1,0 +1,11 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=SLAM 建图课（第8-9章）
+Name[en]=SLAM Mapping Lecture
+Comment=启动 Gazebo 仿真 + slam_toolbox 建图 + RViz 可视化
+Exec=bash -c '/home/nvidia/桌面/SLAM建图课程/run_slam_demo.sh'
+Icon=/home/nvidia/桌面/SLAM建图课程/slam_course_icon.png
+Terminal=true
+Categories=Education;Robotics;
+StartupNotify=true
